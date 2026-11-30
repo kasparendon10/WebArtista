@@ -158,3 +158,8 @@ blockquote{font-family:var(--serif);font-style:italic;font-size:1.7rem;line-heig
 .hist a{color:var(--cafetal);font-weight:500}
 .card .btn{margin-top:.9rem;padding:.55rem 1.1rem;font-size:.85rem}
 .fechas{font-weight:500;color:var(--tierra);margin-bottom:1rem}
+
+/* ===== Iconos de contacto ===== */
+.contact-list{display:flex;flex-wrap:wrap;gap:1rem}
+.contact-list a.icon-link{display:flex;align-items:center;justify-content:center;width:3rem;height:3rem;padding:0;border:1px solid #8a8378;border-radius:50%;color:var(--crema);font-size:1.3rem;transition:background .25s,border-color .25s}
+.contact-list a.icon-link:hover{background:var(--ocre);border-color:var(--ocre);color:var(--carbon)}
