@@ -163,3 +163,14 @@ blockquote{font-family:var(--serif);font-style:italic;font-size:1.7rem;line-heig
 .contact-list{display:flex;flex-wrap:wrap;gap:1rem}
 .contact-list a.icon-link{display:flex;align-items:center;justify-content:center;width:3rem;height:3rem;padding:0;border:1px solid #8a8378;border-radius:50%;color:var(--crema);font-size:1.3rem;transition:background .25s,border-color .25s}
 .contact-list a.icon-link:hover{background:var(--ocre);border-color:var(--ocre);color:var(--carbon)}
+
+/* ===== Iconos flotantes (derecha, a mitad de pantalla) ===== */
+.flotantes{position:fixed;top:50%;right:max(.6rem,env(safe-area-inset-right));transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:.6rem}
+.flotantes a{display:grid;place-items:center;width:2.9rem;height:2.9rem;border-radius:50%;color:var(--hueso);font-size:1.4rem;text-decoration:none;box-shadow:0 3px 10px rgba(30,28,26,.25);opacity:.92;transition:transform .25s,opacity .25s}
+.flotantes .fl-wa{background:var(--cafetal)}
+.flotantes .fl-ig{background:var(--terracota)}
+.flotantes a:hover{opacity:1;transform:scale(1.08)}
+@media(max-width:600px){
+  .flotantes{gap:.5rem;right:max(.4rem,env(safe-area-inset-right))}
+  .flotantes a{width:2.4rem;height:2.4rem;font-size:1.15rem;opacity:.8}
+}

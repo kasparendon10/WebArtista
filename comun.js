@@ -65,3 +65,7 @@ async function incluir() {
     catch { el.innerHTML = `<p>No se pudo cargar ${esc(el.dataset.include)}</p>`; }
   }));
 }
+
+/* Enlace del icono flotante de WhatsApp */
+const flWa = document.getElementById("wa-flotante");
+if (flWa) flWa.href = wa(`Hola ${CONFIG.artista}, quisiera más información sobre su obra.`);
