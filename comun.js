@@ -8,9 +8,9 @@ const CONFIG = {
   intervalo: 6000,            // milisegundos entre videos (6000 = 6 s)
   // Reemplaza cada ruta por la URL CSV publicada de la pestaña (Archivo > Compartir > Publicar en la web > CSV)
   fuentes: {
-    obras: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSRMHP2jn4yC6Qr07FUn1bZuSk2XYNgM-9E01tz0SvJaQMiH8UTYNUfAIoLZwufXmPRDK2PGpAQVB4v/pub?gid=0&single=true&output=csv",
-    exposiciones: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSRMHP2jn4yC6Qr07FUn1bZuSk2XYNgM-9E01tz0SvJaQMiH8UTYNUfAIoLZwufXmPRDK2PGpAQVB4v/pub?gid=38942692&single=true&output=csv",
-    videos: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSRMHP2jn4yC6Qr07FUn1bZuSk2XYNgM-9E01tz0SvJaQMiH8UTYNUfAIoLZwufXmPRDK2PGpAQVB4v/pub?gid=1455813359&single=true&output=csv"
+    obras: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTRnjJIukAxSW4GMVtek4aUIfZVHs4PEa5VxLP_LWO-7Fnc2mSJWpkM4ErA-D_CBclJKFB8PeTTF78X/pub?gid=0&single=true&output=csv",
+    exposiciones: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTRnjJIukAxSW4GMVtek4aUIfZVHs4PEa5VxLP_LWO-7Fnc2mSJWpkM4ErA-D_CBclJKFB8PeTTF78X/pub?gid=1824176779&single=true&output=csv",
+    videos: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTRnjJIukAxSW4GMVtek4aUIfZVHs4PEa5VxLP_LWO-7Fnc2mSJWpkM4ErA-D_CBclJKFB8PeTTF78X/pub?gid=748190895&single=true&output=csv"
   },
   // Portada que se muestra cuando NO hay exposición actual ni próxima
   portadaBase: {
