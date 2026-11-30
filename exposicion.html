@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/"> <!-- permite que /expo/nombre-de-la-muestra cargue bien los archivos -->
+  <title>Exposición · Nombre del Artista</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">Nombre del Artista</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menú</button>
+    <nav id="menu" class="nav" aria-label="Principal">
+      <a href="/">Inicio</a><a href="/#obras">Obras</a><a href="/#eventos">Exposiciones y videos</a><a href="#contacto">Contacto</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" id="contenido" hidden>
+      <div class="hero-text">
+        <p class="tag" id="h-tag"></p>
+        <h1 id="h-title"></h1>
+        <p class="lead" id="h-sub"></p>
+        <p class="fechas" id="h-fechas"></p>
+        <div class="actions"><a id="invite-btn" class="btn btn-solid" target="_blank" rel="noopener" hidden>Pedir invitación</a><a class="btn btn-line" href="/#eventos">Ver todas las exposiciones</a></div>
+      </div>
+      <figure class="hero-frame"><img id="h-img" alt=""></figure>
+    </section>
+    <section class="curatorial" id="cur" hidden><h2>Sobre la muestra</h2><div class="prose" id="c-text"></div></section>
+    <section class="gallery" id="obras-sec" hidden>
+      <div class="section-head"><h2>Obras de la muestra</h2></div>
+      <div id="grid" class="grid"></div>
+      <p id="vacio" hidden>Aún no hay obras asociadas a esta exposición.</p>
+    </section>
+    <section id="nf" hidden><h2>No encontramos esta exposición</h2><p><a class="btn btn-solid" href="/#eventos">Ver todas las exposiciones</a></p></section>
+  </main>
+  <footer id="contacto" class="footer" data-include="secciones/contacto.html"></footer>
+  <script src="comun.js"></script>
+  <script src="expo.js"></script>
+</body>
+</html>
