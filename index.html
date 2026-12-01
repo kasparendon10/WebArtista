@@ -51,7 +51,11 @@
 
     <section id="obras" class="gallery">
       <div class="section-head"><h2>Obras</h2><div class="filters" role="group" aria-label="Filtrar obras"></div></div>
-      <div id="grid" class="grid" aria-live="polite"></div>
+      <div class="slider">
+  <button class="s-btn s-prev" type="button" aria-label="Obras anteriores">‹</button>
+  <div id="grid" class="grid" aria-live="polite"></div>
+  <button class="s-btn s-next" type="button" aria-label="Obras siguientes">›</button>
+</div>
     </section>
 
     <!-- Se carga desde secciones/historia.html (edítalo por separado) -->
@@ -74,17 +78,24 @@
   <!-- Se carga desde secciones/contacto.html -->
   <footer id="contacto" class="footer" data-include="secciones/contacto.html"></footer>
 
-  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title" hidden>
-    <div class="modal-box">
-      <button class="modal-close" aria-label="Cerrar">Cerrar ✕</button>
+ <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title" hidden>
+  <div class="modal-box">
+    <button class="modal-close" aria-label="Cerrar">Cerrar ✕</button>
+    <div class="zoom" id="zoom" tabindex="0" role="button" aria-label="Ampliar imagen">
       <img id="m-img" alt="">
-      <div class="modal-info">
-        <h3 id="m-title"></h3><p id="m-status" class="status"></p>
-        <dl id="m-specs"></dl><p id="m-note" class="note"></p>
-        <a id="m-wa" class="btn btn-solid" target="_blank" rel="noopener"></a>
+      <span class="zoom-tip">Pulsa para ampliar</span>
+    </div>
+    <div class="modal-info">
+      <h3 id="m-title"></h3><p id="m-status" class="status"></p>
+      <dl id="m-specs"></dl><p id="m-note" class="note"></p>
+      <a id="m-wa" class="btn btn-solid" target="_blank" rel="noopener"></a>
+      <div class="pago">
+        <button id="m-pay" class="btn btn-line" type="button" disabled>Pagar en línea · Próximamente</button>
+        <p class="pago-nota"></p>
       </div>
     </div>
   </div>
+</div>
   <!-- Iconos flotantes -->
 <nav class="flotantes" aria-label="Contacto rápido">
   <a id="wa-flotante" class="fl-wa" href="#" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp" title="WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>

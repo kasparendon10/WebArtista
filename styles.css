@@ -174,3 +174,38 @@ blockquote{font-family:var(--serif);font-style:italic;font-size:1.7rem;line-heig
   .flotantes{gap:.5rem;right:max(.4rem,env(safe-area-inset-right))}
   .flotantes a{width:2.4rem;height:2.4rem;font-size:1.15rem;opacity:.8}
 }
+
+/* ===== Slider de obras (solo en la página principal) ===== */
+.slider{position:relative}
+.slider #grid{display:flex;gap:1.5rem;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding-bottom:1rem;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.slider #grid .card{flex:0 0 min(260px,72vw);scroll-snap-align:start}
+.s-btn{position:absolute;top:calc(50% - 3rem);z-index:5;width:2.8rem;height:2.8rem;border-radius:50%;border:1px solid var(--linea);background:var(--hueso);color:var(--cafetal);font-size:1.6rem;line-height:1;cursor:pointer;box-shadow:0 3px 10px rgba(30,28,26,.18);transition:opacity .2s,background .2s}
+.s-btn:hover:not([disabled]){background:var(--cafetal);color:var(--hueso)}
+.s-btn[disabled]{opacity:.3;cursor:default}
+.s-prev{left:-1.2rem}
+.s-next{right:-1.2rem}
+@media(max-width:600px){
+  .s-btn{width:2.4rem;height:2.4rem;font-size:1.3rem}
+  .s-prev{left:-.5rem}
+  .s-next{right:-.5rem}
+}
+@media(prefers-reduced-motion:reduce){.slider #grid{scroll-behavior:auto}}
+
+/* ===== Zoom de imagen en el modal ===== */
+.zoom{position:relative;overflow:hidden;background:var(--hueso);cursor:zoom-in;touch-action:pan-y pinch-zoom;display:grid}
+.zoom img{transition:transform .25s ease-out;user-select:none;-webkit-user-drag:none}
+.zoom.on{cursor:zoom-out;touch-action:none}
+.zoom-tip{position:absolute;left:.7rem;bottom:.7rem;background:rgba(30,28,26,.72);color:var(--hueso);font-size:.75rem;padding:.25rem .7rem;border-radius:99px;pointer-events:none;transition:opacity .2s}
+.zoom.on .zoom-tip{opacity:0}
+
+/* ===== Pago en línea (próximamente) ===== */
+.pago{margin-top:1rem}
+.pago .btn{width:100%}
+.pago .btn[disabled]{opacity:.55;cursor:not-allowed}
+.pago-nota{font-size:.82rem;color:var(--tierra);margin-top:.5rem}
+
+@media(max-width:799px){
+  .zoom{display:block;min-height:220px;background:var(--hueso)}
+  .zoom img{display:block;width:100%;height:auto;max-height:60vh;object-fit:contain;margin:0 auto}
+  .modal-box img{max-height:60vh}
+}

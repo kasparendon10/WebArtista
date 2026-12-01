@@ -65,10 +65,18 @@ function abrirModal(o) {
   $("#m-specs").innerHTML = `<dt>Técnica</dt><dd>${esc(o.tecnica)}</dd><dt>Medidas</dt><dd>${esc(o.medidas)}</dd><dt>Año</dt><dd>${esc(o.anio)}</dd><dt>Código</dt><dd>${esc(o.id)}</dd><dt>Serie</dt><dd>${esc(o.categoria)}</dd>`;
   $("#m-note").textContent = o.nota ? `“${o.nota}”` : "";
   const b = $("#m-wa");
+    // Pago en línea: se activa solo si la obra tiene "link_pago" en la hoja
+  const p = $("#m-pay"), nota = $(".pago-nota");
+  $(".pago").hidden = vendida(o.estado);
+  const hayPago = /^https:\/\//.test(o.link_pago || "");
+  p.disabled = !hayPago;
+  p.textContent = hayPago ? "Pagar en línea" : "Pagar en línea · Próximamente";
+  p.onclick = hayPago ? () => window.open(o.link_pago, "_blank", "noopener") : null;
+  nota.textContent = hayPago ? "Serás redirigido a la pasarela de pago." : "Próximamente: Nequi, PSE, tarjetas de crédito y débito y llaves (Bre-B).";
   if (vendida(o.estado)) { b.textContent = "Consultar obras similares"; b.href = wa(`Hola ${CONFIG.artista}, vi la obra "${o.titulo}" (${o.id}), que ya no está disponible. ¿Tiene obras similares?`); }
   else { b.textContent = "Consultar adquisición por WhatsApp"; b.href = wa(`Hola ${CONFIG.artista}, me interesa la obra "${o.titulo}" (código ${o.id}, ${o.medidas}). ¿Podría darme información sobre su adquisición?`); }
   modal.hidden = false; document.body.style.overflow = "hidden"; $(".modal-close").focus();
-}
+};
 function cerrarModal() { modal.hidden = true; document.body.style.overflow = ""; ultimoFoco && ultimoFoco.focus(); }
 modal.addEventListener("click", e => { if (e.target === modal) cerrarModal(); });
 $(".modal-close").onclick = cerrarModal;
@@ -135,4 +143,51 @@ nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"
   obras = o.filter(x => x.titulo);
   pintarExposiciones(e); pintarFiltros(); pintarObras();
   carrusel(v.filter(x => x.fuente && !/^no$/i.test(x.activo)));
+})();
+
+/* ---------- Slider de obras: botones, estado y reinicio al filtrar ---------- */
+(function () {
+  const g = $("#grid"), prev = $(".s-prev"), next = $(".s-next");
+  if (!g || !prev) return;
+  const paso = () => g.clientWidth * 0.9;
+  const estado = () => {
+    prev.disabled = g.scrollLeft <= 4;
+    next.disabled = g.scrollLeft + g.clientWidth >= g.scrollWidth - 4;
+  };
+  prev.onclick = () => g.scrollBy({ left: -paso(), behavior: "smooth" });
+  next.onclick = () => g.scrollBy({ left: paso(), behavior: "smooth" });
+  g.addEventListener("scroll", estado, { passive: true });
+  addEventListener("resize", estado);
+  // Cada vez que se cambia de categoría, vuelve al inicio de la fila
+  new MutationObserver(() => { g.scrollTo({ left: 0, behavior: "instant" }); estado(); })
+    .observe(g, { childList: true });
+  estado();
+})();
+
+/* ---------- Zoom en la imagen del modal ---------- */
+(function () {
+  const z = $("#zoom"), im = $("#m-img"), ESCALA = 2.5;
+  let on = false, movido = false;
+  const origen = (x, y) => {
+    const r = z.getBoundingClientRect();
+    im.style.transformOrigin = `${(x - r.left) / r.width * 100}% ${(y - r.top) / r.height * 100}%`;
+  };
+  const alternar = (x, y) => {
+    on = !on; z.classList.toggle("on", on);
+    if (on) { origen(x, y); im.style.transform = `scale(${ESCALA})`; }
+    else im.style.transform = "";
+  };
+  z.addEventListener("click", e => { if (movido) { movido = false; return; } alternar(e.clientX, e.clientY); });
+  z.addEventListener("mousemove", e => { if (on) origen(e.clientX, e.clientY); });   // computador: mueve el mouse
+  z.addEventListener("touchstart", () => { movido = false; }, { passive: true });
+  z.addEventListener("touchmove", e => {                                              // móvil: arrastra el dedo
+    if (!on) return; e.preventDefault(); movido = true;
+    origen(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+  z.addEventListener("keydown", e => {                                                // teclado: Enter o espacio
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const r = z.getBoundingClientRect(); alternar(r.left + r.width / 2, r.top + r.height / 2); }
+  });
+  // Al abrir o cerrar el modal, la imagen vuelve a su tamaño normal
+  new MutationObserver(() => { on = false; z.classList.remove("on"); im.style.transform = ""; })
+    .observe(modal, { attributes: true, attributeFilter: ["hidden"] });
 })();
