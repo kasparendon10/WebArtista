@@ -209,3 +209,11 @@ blockquote{font-family:var(--serif);font-style:italic;font-size:1.7rem;line-heig
   .zoom img{display:block;width:100%;height:auto;max-height:60vh;object-fit:contain;margin:0 auto}
   .modal-box img{max-height:60vh}
 }
+
+/* ===== Celular: la imagen ocupa todo el modal al tocarla ===== */
+@media(max-width:799px){
+  .modal-box.full{height:92vh;max-height:92vh;overflow:hidden}
+  .modal-box.full .modal-info{display:none}
+  .modal-box.full .zoom{height:92vh;min-height:0;display:grid;place-items:center;background:#000;cursor:zoom-out}
+  .modal-box.full .zoom img{width:100%;height:100%;max-height:none;object-fit:contain}
+}

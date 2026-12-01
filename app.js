@@ -164,10 +164,14 @@ nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"
   estado();
 })();
 
-/* ---------- Zoom en la imagen del modal ---------- */
+/* ---------- Zoom en la imagen del modal ----------
+   Computador/tablet: zoom con el mouse. Celular: la foto ocupa todo el modal. */
 (function () {
-  const z = $("#zoom"), im = $("#m-img"), ESCALA = 2.5;
+  const z = $("#zoom"), im = $("#m-img"), box = $(".modal-box"), tip = $(".zoom-tip"), ESCALA = 2.5;
+  if (!z || !im || !box) return;
+  const movil = matchMedia("(max-width:799px)");
   let on = false, movido = false;
+
   const origen = (x, y) => {
     const r = z.getBoundingClientRect();
     im.style.transformOrigin = `${(x - r.left) / r.width * 100}% ${(y - r.top) / r.height * 100}%`;
@@ -177,17 +181,33 @@ nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"
     if (on) { origen(x, y); im.style.transform = `scale(${ESCALA})`; }
     else im.style.transform = "";
   };
-  z.addEventListener("click", e => { if (movido) { movido = false; return; } alternar(e.clientX, e.clientY); });
-  z.addEventListener("mousemove", e => { if (on) origen(e.clientX, e.clientY); });   // computador: mueve el mouse
+  const reiniciar = () => {
+    on = false; z.classList.remove("on"); im.style.transform = "";
+    box.classList.remove("full"); if (tip) tip.textContent = "Pulsa para ampliar";
+  };
+
+  z.addEventListener("click", e => {
+    if (movil.matches) {                       // CELULAR: pantalla completa dentro del modal
+      const full = box.classList.toggle("full");
+      if (tip) tip.textContent = full ? "Pulsa para volver" : "Pulsa para ampliar";
+      box.scrollTop = 0;
+      return;
+    }
+    if (movido) { movido = false; return; }    // computador/tablet
+    alternar(e.clientX, e.clientY);
+  });
+  z.addEventListener("mousemove", e => { if (on) origen(e.clientX, e.clientY); });
   z.addEventListener("touchstart", () => { movido = false; }, { passive: true });
-  z.addEventListener("touchmove", e => {                                              // móvil: arrastra el dedo
+  z.addEventListener("touchmove", e => {
     if (!on) return; e.preventDefault(); movido = true;
     origen(e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: false });
-  z.addEventListener("keydown", e => {                                                // teclado: Enter o espacio
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const r = z.getBoundingClientRect(); alternar(r.left + r.width / 2, r.top + r.height / 2); }
+  z.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (movil.matches) { z.click(); return; }
+    const r = z.getBoundingClientRect(); alternar(r.left + r.width / 2, r.top + r.height / 2);
   });
-  // Al abrir o cerrar el modal, la imagen vuelve a su tamaño normal
-  new MutationObserver(() => { on = false; z.classList.remove("on"); im.style.transform = ""; })
-    .observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+  // Al abrir o cerrar el modal, todo vuelve a su estado normal
+  new MutationObserver(reiniciar).observe(modal, { attributes: true, attributeFilter: ["hidden"] });
 })();
