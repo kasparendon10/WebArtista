@@ -122,6 +122,7 @@ const modal = $("#modal");
 function abrirModal(o) {
   ultimoFoco = document.activeElement;
   const i = $("#m-img"); i.src = img(o.imagen); i.alt = `${o.titulo}, ${o.tecnica}`; conRespaldo(i);
+  iniciarFotos(o);
   $("#m-title").textContent = o.titulo;
   const s = $("#m-status"); s.textContent = o.estado; s.className = "status " + claseEstado(o.estado);
   $("#m-specs").innerHTML = `<dt>Técnica</dt><dd>${esc(o.tecnica)}</dd><dt>Medidas</dt><dd>${esc(o.medidas)}</dd><dt>Año</dt><dd>${esc(o.anio)}</dd><dt>Código</dt><dd>${esc(o.id)}</dd><dt>Serie</dt><dd>${esc(o.categoria)}</dd>`;
@@ -248,6 +249,52 @@ function carrusel(videos) {
   estado();
 })();
 
+/* ---------- Varias fotos por obra (columna "galeria" de la hoja) ---------- */
+let fotos = [], fIdx = 0, fAlt = "";
+function mostrarFoto(n) {
+  const z = $("#zoom"), im = $("#m-img");
+  fIdx = (n + fotos.length) % fotos.length;
+  im.src = fotos[fIdx]; conRespaldo(im);
+  im.alt = fotos.length > 1 ? `${fAlt} (foto ${fIdx + 1} de ${fotos.length})` : fAlt;
+  z.dispatchEvent(new Event("fotocambia"));
+  z.querySelectorAll(".f-dots button").forEach((d, k) => d.setAttribute("aria-current", k === fIdx));
+}
+function iniciarFotos(o) {
+  const z = $("#zoom"); if (!z) return;
+  z.querySelectorAll(".f-nav,.f-dots").forEach(x => x.remove());
+  // Las fotos extra se separan con coma, espacio o salto de línea
+  fotos = [img(o.imagen), ...String(o.galeria || "").split(/[\s,;|]+/).filter(u => /^https?:\/\//.test(u)).map(img)];
+  fAlt = `${o.titulo}, ${o.tecnica}`; fIdx = 0;
+  if (fotos.length < 2) return;
+  const nav = (cls, txt, lbl, d) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "f-nav " + cls; b.textContent = txt;
+    b.setAttribute("aria-label", lbl); b.onclick = e => { e.stopPropagation(); mostrarFoto(fIdx + d); }; return b;
+  };
+  const dots = document.createElement("div"); dots.className = "f-dots";
+  fotos.forEach((_, k) => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", "Foto " + (k + 1));
+    b.onclick = e => { e.stopPropagation(); mostrarFoto(k); }; dots.append(b);
+  });
+  z.append(nav("f-prev", "‹", "Foto anterior", -1), nav("f-next", "›", "Foto siguiente", 1), dots);
+  mostrarFoto(0);
+  fotos.slice(1).forEach(u => { const p = new Image(); p.src = u; });   // precarga las demás
+}
+(function () {
+  const z = $("#zoom"); if (!z) return;
+  let x0 = 0, y0 = 0;
+  z.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  z.addEventListener("touchend", e => {            // deslizar con el dedo
+    if (fotos.length < 2 || z.classList.contains("on")) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) mostrarFoto(fIdx + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  addEventListener("keydown", e => {               // flechas del teclado
+    if (modal.hidden || fotos.length < 2 || z.classList.contains("on")) return;
+    if (e.key === "ArrowRight") mostrarFoto(fIdx + 1);
+    if (e.key === "ArrowLeft") mostrarFoto(fIdx - 1);
+  });
+})();
+
 /* ---------- Zoom en la imagen del modal (celular: pantalla completa) ---------- */
 (function () {
   const z = $("#zoom"), im = $("#m-img"), box = $(".modal-box"), tip = $(".zoom-tip"), ESCALA = 2.5;
@@ -284,11 +331,13 @@ function carrusel(videos) {
     origen(e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: false });
   z.addEventListener("keydown", e => {
+    if (e.target !== z) return;
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
     if (movil.matches) { z.click(); return; }
     const r = z.getBoundingClientRect(); alternar(r.left + r.width / 2, r.top + r.height / 2);
   });
+  z.addEventListener("fotocambia", () => { on = false; z.classList.remove("on"); im.style.transform = ""; });
   new MutationObserver(reiniciar).observe(modal, { attributes: true, attributeFilter: ["hidden"] });
 })();
 

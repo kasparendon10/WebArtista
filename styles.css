@@ -253,3 +253,13 @@ blockquote{font-family:var(--serif);font-style:italic;font-size:1.7rem;line-heig
 .precio{margin:.2rem 0 0}
 .precios em{font:400 .88rem var(--sans);font-style:normal;color:var(--tierra);margin-left:.45rem;white-space:nowrap}
 .tasa-nota{font-size:.75rem;color:var(--tierra);margin:0}
+
+/* ===== Varias fotos en el modal ===== */
+.f-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:2.6rem;height:2.6rem;border-radius:50%;border:0;background:rgba(252,251,248,.88);color:var(--cafetal);font-size:1.5rem;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(30,28,26,.25)}
+.f-prev{left:.6rem}.f-next{right:.6rem}
+.f-nav:hover{background:var(--hueso)}
+.f-dots{position:absolute;left:0;right:0;bottom:.8rem;z-index:3;display:flex;justify-content:center;gap:.5rem;pointer-events:none}
+.f-dots button{pointer-events:auto;width:.7rem;height:.7rem;padding:0;border-radius:50%;border:1.5px solid var(--hueso);background:rgba(30,28,26,.4);cursor:pointer}
+.f-dots button[aria-current=true]{background:var(--hueso)}
+.zoom.on .f-nav,.zoom.on .f-dots{opacity:0;pointer-events:none}
+@media(max-width:600px){.f-nav{width:2.2rem;height:2.2rem;font-size:1.3rem}}
