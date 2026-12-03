@@ -217,3 +217,29 @@ blockquote{font-family:var(--serif);font-style:italic;font-size:1.7rem;line-heig
   .modal-box.full .zoom{height:92vh;min-height:0;display:grid;place-items:center;background:#000;cursor:zoom-out}
   .modal-box.full .zoom img{width:100%;height:100%;max-height:none;object-fit:contain}
 }
+
+/* ===== Precios, copias seriadas y video de presentación ===== */
+.precio{font-size:.9rem;font-weight:600;color:var(--cafetal);margin-top:.35rem}
+.precios{display:grid;gap:.8rem;margin:1rem 0}
+.precios>div{display:grid;gap:.1rem;padding:.7rem .9rem;border:1px solid var(--linea);background:var(--hueso)}
+.precios span{font-size:.78rem;color:var(--tierra)}
+.precios strong{font:500 1.35rem var(--serif);color:var(--cafetal)}
+.precios small{font-size:.78rem;color:var(--tierra)}
+.modal-info .btn{display:block;text-align:center;margin-top:.7rem}
+
+.presentacion{background:var(--hueso);border-block:1px solid var(--linea)}
+.pres-wrap{max-width:880px;text-align:center}
+.presentacion .v-frame{margin:1.5rem auto}
+.presentacion.vertical .v-frame{max-width:320px;aspect-ratio:9/16}
+.presentacion p{font:400 1.3rem/1.5 var(--serif);color:var(--tierra)}
+
+/* ===== "Leer más" en la historia ===== */
+.leer-mas{margin-bottom:1.5rem}
+.leer-mas summary{list-style:none;display:inline-block;cursor:pointer;padding:.7rem 1.4rem;border:1.5px solid var(--cafetal);border-radius:2px;color:var(--cafetal);font:600 .92rem var(--sans);transition:background .25s,color .25s}
+.leer-mas summary::-webkit-details-marker{display:none}
+.leer-mas summary:hover{background:var(--cafetal);color:var(--hueso)}
+.leer-mas .t-menos{display:none}
+.leer-mas[open] .t-mas{display:none}
+.leer-mas[open] .t-menos{display:inline}
+.leer-mas[open] summary{margin-bottom:1.5rem}
+.leer-mas .contenido{animation:entra .4s ease}

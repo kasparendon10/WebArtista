@@ -3,7 +3,7 @@
    Aquí solo editas CONFIG una vez.
    ========================================================= */
 const CONFIG = {
-  whatsapp: "573000000000",   // con indicativo, sin "+"
+  whatsapp: "573218370674",   // con indicativo, sin "+"
   artista: "Jhair Andres Diaz",
   intervalo: 6000,            // milisegundos entre videos (6000 = 6 s)
   // Reemplaza cada ruta por la URL CSV publicada de la pestaña (Archivo > Compartir > Publicar en la web > CSV)
@@ -15,9 +15,9 @@ const CONFIG = {
   // Portada que se muestra cuando NO hay exposición actual ni próxima
   portadaBase: {
     tag: "Pintura figurativa · Zona Cafetera",
-    titulo: "Nombre del Artista",
+    titulo: "Jhair Andres Diaz",
     sub: "Memoria, oficio y paisaje de la montaña cafetera.",
-    img: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1100&q=75"
+    img: "/img/jhairportada.jpg"
   }
 };
 
@@ -69,3 +69,12 @@ async function incluir() {
 /* Enlace del icono flotante de WhatsApp */
 const flWa = document.getElementById("wa-flotante");
 if (flWa) flWa.href = wa(`Hola ${CONFIG.artista}, quisiera más información sobre su obra.`);
+
+/* Botón "Leer menos" al final de un texto desplegable */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-cerrar-mas]");
+  if (!b) return;
+  const d = b.closest("details");
+  d.open = false;
+  d.scrollIntoView({ behavior: "smooth", block: "center" });
+});

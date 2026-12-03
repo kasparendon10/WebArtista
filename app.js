@@ -1,4 +1,47 @@
-/* ---------- Exposiciones: actual / próxima / historial se calculan por fechas ---------- */
+/* =========================================================
+   app.js · Página principal. Usa CONFIG y utilidades de comun.js
+   ========================================================= */
+
+/* ---------- Videos: enlaces de YouTube, Vimeo o Drive ---------- */
+function limpiarFuente(v) {
+  let f = v.fuente || "", tipo = (v.tipo || "").toLowerCase();
+  if (/drive\.google\.com/.test(f)) {
+    const m = f.match(/\/d\/([\w-]+)/) || f.match(/[?&]id=([\w-]+)/);
+    if (m) { f = m[1]; tipo = "drive"; }
+  } else if (tipo === "youtube") {
+    const m = f.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || f.match(/^([\w-]{11})$/);
+    if (m) f = m[1];
+  } else if (tipo === "vimeo") {
+    const m = f.match(/(\d{6,})/);
+    if (m) f = m[1];
+  }
+  return { ...v, tipo, fuente: f };
+}
+const embed = v =>
+  v.tipo === "youtube" ? `https://www.youtube-nocookie.com/embed/${v.fuente}?autoplay=1&rel=0`
+  : v.tipo === "drive" ? `https://drive.google.com/file/d/${v.fuente}/preview`
+  : `https://player.vimeo.com/video/${v.fuente}?autoplay=1`;
+const poster = v =>
+  v.tipo === "youtube" ? `https://i.ytimg.com/vi/${v.fuente}/hqdefault.jpg`
+  : v.tipo === "drive" ? `https://drive.google.com/thumbnail?id=${v.fuente}&sz=w1200` : "";
+
+/* ---------- Precios y copias seriadas ---------- */
+const num = s => parseInt(String(s || "").replace(/\D/g, ""), 10) || 0;
+const cop = n => n ? new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n) : "";
+const claseEstado = e => /^disp/i.test(e) ? "st-disponible" : /^en ex/i.test(e) ? "st-exhibicion" : "st-vendida";
+const vendida = e => /vendida|colecci/i.test(e);
+function infoCopias(o) {
+  const tirada = num(o.tirada), precio = num(o.precio_copia);
+  return { hay: precio > 0 && tirada > 0, tirada, precio, quedan: Math.max(tirada - num(o.copias_vendidas), 0) };
+}
+function precioTarjeta(o) {
+  const c = infoCopias(o), p = num(o.precio), l = [];
+  if (!vendida(o.estado)) l.push(p ? `Original ${cop(p)}` : "Original: precio a consultar");
+  if (c.hay) l.push(c.quedan ? `Copia seriada ${cop(c.precio)}` : "Copias agotadas");
+  return l.length ? `<p class="precio">${l.join(" · ")}</p>` : "";
+}
+
+/* ---------- Exposiciones: actual / próxima / historial por fechas ---------- */
 function pintarExposiciones(lista) {
   const h = hoy();
   const ex = lista.filter(e => e.titulo && e.fecha_inicio && e.fecha_fin);
@@ -34,8 +77,6 @@ function pintarExposiciones(lista) {
 
 /* ---------- Obras ---------- */
 let obras = [], categoria = "Todas", ultimoFoco = null;
-const claseEstado = e => /^disp/i.test(e) ? "st-disponible" : /^en ex/i.test(e) ? "st-exhibicion" : "st-vendida";
-const vendida = e => /vendida|colecci/i.test(e);
 
 function pintarFiltros() {
   const c = $(".filters"); c.innerHTML = "";
@@ -50,7 +91,7 @@ function pintarObras() {
     const b = document.createElement("button"); b.className = "card"; b.type = "button";
     b.setAttribute("aria-label", `Ver detalle de ${o.titulo}`);
     b.innerHTML = `<div class="mat"><img loading="lazy" src="${esc(img(o.imagen))}" alt="${esc(o.titulo)}"></div><h3>${esc(o.titulo)}</h3>
-      <p class="meta">${esc(o.tecnica)} · ${esc(o.medidas)} · ${esc(o.anio)}</p><span class="status ${claseEstado(o.estado)}">${esc(o.estado)}</span>`;
+      <p class="meta">${esc(o.tecnica)} · ${esc(o.medidas)} · ${esc(o.anio)}</p>${precioTarjeta(o)}<span class="status ${claseEstado(o.estado)}">${esc(o.estado)}</span>`;
     conRespaldo($("img", b)); b.onclick = () => abrirModal(o); g.append(b);
   });
 }
@@ -64,19 +105,35 @@ function abrirModal(o) {
   const s = $("#m-status"); s.textContent = o.estado; s.className = "status " + claseEstado(o.estado);
   $("#m-specs").innerHTML = `<dt>Técnica</dt><dd>${esc(o.tecnica)}</dd><dt>Medidas</dt><dd>${esc(o.medidas)}</dd><dt>Año</dt><dd>${esc(o.anio)}</dd><dt>Código</dt><dd>${esc(o.id)}</dd><dt>Serie</dt><dd>${esc(o.categoria)}</dd>`;
   $("#m-note").textContent = o.nota ? `“${o.nota}”` : "";
+
+  const orig = !vendida(o.estado), c = infoCopias(o), p = num(o.precio);
+  const pr = $("#m-precios");
+  if (pr) pr.innerHTML =
+    `<div><span>Original</span><strong>${orig ? (p ? cop(p) : "Precio a consultar") : "Vendida"}</strong></div>` +
+    (c.hay ? `<div><span>Copia seriada</span><strong>${c.quedan ? cop(c.precio) : "Agotada"}</strong><small>Edición limitada de ${c.tirada} · ${c.quedan ? "quedan " + c.quedan : "sin disponibilidad"}. Reproducción a partir de la obra original.</small></div>` : "");
+
   const b = $("#m-wa");
-    // Pago en línea: se activa solo si la obra tiene "link_pago" en la hoja
-  const p = $("#m-pay"), nota = $(".pago-nota");
-  $(".pago").hidden = vendida(o.estado);
-  const hayPago = /^https:\/\//.test(o.link_pago || "");
-  p.disabled = !hayPago;
-  p.textContent = hayPago ? "Pagar en línea" : "Pagar en línea · Próximamente";
-  p.onclick = hayPago ? () => window.open(o.link_pago, "_blank", "noopener") : null;
-  nota.textContent = hayPago ? "Serás redirigido a la pasarela de pago." : "Próximamente: Nequi, PSE, tarjetas de crédito y débito y llaves (Bre-B).";
-  if (vendida(o.estado)) { b.textContent = "Consultar obras similares"; b.href = wa(`Hola ${CONFIG.artista}, vi la obra "${o.titulo}" (${o.id}), que ya no está disponible. ¿Tiene obras similares?`); }
-  else { b.textContent = "Consultar adquisición por WhatsApp"; b.href = wa(`Hola ${CONFIG.artista}, me interesa la obra "${o.titulo}" (código ${o.id}, ${o.medidas}). ¿Podría darme información sobre su adquisición?`); }
+  if (orig) { b.textContent = "Consultar adquisición del original"; b.href = wa(`Hola ${CONFIG.artista}, me interesa la obra "${o.titulo}" (código ${o.id}, ${o.medidas})${p ? ", " + cop(p) : ""}. ¿Podría darme información sobre su adquisición?`); }
+  else { b.textContent = "Consultar obras similares"; b.href = wa(`Hola ${CONFIG.artista}, vi la obra "${o.titulo}" (${o.id}), que ya no está disponible. ¿Tiene obras similares?`); }
+
+  const bc = $("#m-wa-copia");
+  if (bc) {
+    bc.hidden = !(c.hay && c.quedan > 0);
+    bc.textContent = "Consultar copia seriada por WhatsApp";
+    bc.href = wa(`Hola ${CONFIG.artista}, me interesa una copia seriada de la obra "${o.titulo}" (código ${o.id}), ${cop(c.precio)}. ¿Cómo es el envío?`);
+  }
+
+  const bloque = $(".pago"), pay = $("#m-pay"), nota = $(".pago-nota");
+  if (bloque && pay && nota) {
+    bloque.hidden = !orig;
+    const hayPago = /^https:\/\//.test(o.link_pago || "");
+    pay.disabled = !hayPago;
+    pay.textContent = hayPago ? "Pagar en línea" : "Pagar en línea · Próximamente";
+    pay.onclick = hayPago ? () => window.open(o.link_pago, "_blank", "noopener") : null;
+    nota.textContent = hayPago ? "Serás redirigido a la pasarela de pago." : "Próximamente: Nequi, PSE, tarjetas de crédito y débito y llaves (Bre-B).";
+  }
   modal.hidden = false; document.body.style.overflow = "hidden"; $(".modal-close").focus();
-};
+}
 function cerrarModal() { modal.hidden = true; document.body.style.overflow = ""; ultimoFoco && ultimoFoco.focus(); }
 modal.addEventListener("click", e => { if (e.target === modal) cerrarModal(); });
 $(".modal-close").onclick = cerrarModal;
@@ -84,14 +141,31 @@ document.addEventListener("keydown", e => {
   if (modal.hidden) return;
   if (e.key === "Escape") cerrarModal();
   if (e.key === "Tab") {
-    const f = [...modal.querySelectorAll("button,a[href]")], a = f[0], z = f[f.length - 1];
+    const f = [...modal.querySelectorAll("button:not([disabled]),a[href]")].filter(x => !x.hidden && x.offsetParent !== null);
+    if (!f.length) return;
+    const a = f[0], z = f[f.length - 1];
     if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
     else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
   }
 });
 
-/* ---------- Carrusel de videos (cambia solo cada CONFIG.intervalo) ---------- */
-const embed = v => v.tipo === "youtube" ? `https://www.youtube-nocookie.com/embed/${v.fuente}?autoplay=1&rel=0` : `https://player.vimeo.com/video/${v.fuente}?autoplay=1`;
+/* ---------- Video de presentación (fila con portada = si) ---------- */
+function presentacion(v) {
+  const sec = $("#presentacion");
+  if (!sec || !v) return;
+  sec.hidden = false;
+  $("#pres-titulo").textContent = v.titulo || "Conoce al artista";
+  $("#pres-desc").textContent = v.descripcion || "";
+  sec.classList.toggle("vertical", /^(si|sí|true)$/i.test(v.vertical));
+  const f = $("#pres-frame"); f.innerHTML = "";
+  if (v.tipo === "local") { f.innerHTML = `<video controls playsinline preload="metadata" src="${esc(v.fuente)}"></video>`; return; }
+  const b = document.createElement("button"); b.className = "v-play"; b.type = "button"; b.innerHTML = "<span>Ver presentación</span>";
+  const pz = poster(v); if (pz) b.style.backgroundImage = `url(${pz})`;
+  b.onclick = () => { f.innerHTML = `<iframe src="${embed(v)}" title="${esc(v.titulo)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`; };
+  f.append(b);
+}
+
+/* ---------- Carrusel de videos ---------- */
 function carrusel(videos) {
   const cont = $("#carousel");
   if (!videos.length) { cont.hidden = true; return; }
@@ -118,7 +192,7 @@ function carrusel(videos) {
       f.firstChild.onplay = () => jugando = true; f.firstChild.onpause = () => jugando = false;
     } else {
       const b = document.createElement("button"); b.className = "v-play"; b.type = "button"; b.innerHTML = "<span>Reproducir</span>";
-      if (v.tipo === "youtube") b.style.backgroundImage = `url(https://i.ytimg.com/vi/${esc(v.fuente)}/hqdefault.jpg)`;
+      const pz = poster(v); if (pz) b.style.backgroundImage = `url(${pz})`;
       b.onclick = () => { jugando = true; f.innerHTML = `<iframe src="${embed(v)}" title="${esc(v.titulo)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`; };
       f.append(b);
     }
@@ -131,24 +205,10 @@ function carrusel(videos) {
   ir(0);
 }
 
-/* ---------- Menú móvil e inicio ---------- */
-const tg = $(".nav-toggle"), nav = $("#menu");
-tg.onclick = () => tg.setAttribute("aria-expanded", nav.classList.toggle("open"));
-nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"); tg.setAttribute("aria-expanded", false); } };
-
-(async function iniciar() {
-  const [, o, e, v] = await Promise.all([incluir(), cargar("obras"), cargar("exposiciones"), cargar("videos")]);
-  $("#year").textContent = new Date().getFullYear();
-  $("#wa-general").href = wa(`Hola ${CONFIG.artista}, quisiera más información sobre su obra.`);
-  obras = o.filter(x => x.titulo);
-  pintarExposiciones(e); pintarFiltros(); pintarObras();
-  carrusel(v.filter(x => x.fuente && !/^no$/i.test(x.activo)));
-})();
-
-/* ---------- Slider de obras: botones, estado y reinicio al filtrar ---------- */
+/* ---------- Slider de obras ---------- */
 (function () {
   const g = $("#grid"), prev = $(".s-prev"), next = $(".s-next");
-  if (!g || !prev) return;
+  if (!g || !prev || !next) return;
   const paso = () => g.clientWidth * 0.9;
   const estado = () => {
     prev.disabled = g.scrollLeft <= 4;
@@ -158,20 +218,16 @@ nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"
   next.onclick = () => g.scrollBy({ left: paso(), behavior: "smooth" });
   g.addEventListener("scroll", estado, { passive: true });
   addEventListener("resize", estado);
-  // Cada vez que se cambia de categoría, vuelve al inicio de la fila
-  new MutationObserver(() => { g.scrollTo({ left: 0, behavior: "instant" }); estado(); })
-    .observe(g, { childList: true });
+  new MutationObserver(() => { g.scrollTo({ left: 0, behavior: "instant" }); estado(); }).observe(g, { childList: true });
   estado();
 })();
 
-/* ---------- Zoom en la imagen del modal ----------
-   Computador/tablet: zoom con el mouse. Celular: la foto ocupa todo el modal. */
+/* ---------- Zoom en la imagen del modal (celular: pantalla completa) ---------- */
 (function () {
   const z = $("#zoom"), im = $("#m-img"), box = $(".modal-box"), tip = $(".zoom-tip"), ESCALA = 2.5;
   if (!z || !im || !box) return;
   const movil = matchMedia("(max-width:799px)");
   let on = false, movido = false;
-
   const origen = (x, y) => {
     const r = z.getBoundingClientRect();
     im.style.transformOrigin = `${(x - r.left) / r.width * 100}% ${(y - r.top) / r.height * 100}%`;
@@ -185,15 +241,14 @@ nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"
     on = false; z.classList.remove("on"); im.style.transform = "";
     box.classList.remove("full"); if (tip) tip.textContent = "Pulsa para ampliar";
   };
-
   z.addEventListener("click", e => {
-    if (movil.matches) {                       // CELULAR: pantalla completa dentro del modal
+    if (movil.matches) {
       const full = box.classList.toggle("full");
       if (tip) tip.textContent = full ? "Pulsa para volver" : "Pulsa para ampliar";
       box.scrollTop = 0;
       return;
     }
-    if (movido) { movido = false; return; }    // computador/tablet
+    if (movido) { movido = false; return; }
     alternar(e.clientX, e.clientY);
   });
   z.addEventListener("mousemove", e => { if (on) origen(e.clientX, e.clientY); });
@@ -208,6 +263,22 @@ nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"
     if (movil.matches) { z.click(); return; }
     const r = z.getBoundingClientRect(); alternar(r.left + r.width / 2, r.top + r.height / 2);
   });
-  // Al abrir o cerrar el modal, todo vuelve a su estado normal
   new MutationObserver(reiniciar).observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+})();
+
+/* ---------- Menú móvil e inicio ---------- */
+const tg = $(".nav-toggle"), nav = $("#menu");
+tg.onclick = () => tg.setAttribute("aria-expanded", nav.classList.toggle("open"));
+nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"); tg.setAttribute("aria-expanded", false); } };
+
+(async function iniciar() {
+  const [, o, e, v] = await Promise.all([incluir(), cargar("obras"), cargar("exposiciones"), cargar("videos")]);
+  const yr = $("#year"); if (yr) yr.textContent = new Date().getFullYear();
+  const wg = $("#wa-general"); if (wg) wg.href = wa(`Hola ${CONFIG.artista}, quisiera más información sobre su obra.`);
+  obras = o.filter(x => x.titulo);
+  pintarExposiciones(e); pintarFiltros(); pintarObras();
+  const vids = v.filter(x => x.fuente && !/^no$/i.test(x.activo)).map(limpiarFuente);
+  const intro = vids.find(x => /^(si|sí|true)$/i.test(x.portada));
+  presentacion(intro);
+  carrusel(vids.filter(x => x !== intro));
 })();
