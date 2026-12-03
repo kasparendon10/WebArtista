@@ -248,3 +248,8 @@ blockquote{font-family:var(--serif);font-style:italic;font-size:1.7rem;line-heig
 .slider #grid{padding-bottom:1.5rem;scrollbar-width:none}
 .slider #grid::-webkit-scrollbar{display:none}
 .ver-todo{display:flex;justify-content:center;margin-top:3rem}
+
+/* ===== Precio en COP y USD ===== */
+.precio{margin:.2rem 0 0}
+.precios em{font:400 .88rem var(--sans);font-style:normal;color:var(--tierra);margin-left:.45rem;white-space:nowrap}
+.tasa-nota{font-size:.75rem;color:var(--tierra);margin:0}

@@ -28,6 +28,26 @@ const poster = v =>
 /* ---------- Precios y copias seriadas ---------- */
 const num = s => parseInt(String(s || "").replace(/\D/g, ""), 10) || 0;
 const cop = n => n ? new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n) : "";
+/* ---------- Tasa USD/COP automática (se guarda 12 h en el navegador) ---------- */
+let TASA = 0; // pesos colombianos por 1 dólar
+async function cargarTasa() {
+  const K = "tasa_usd_cop";
+  let c = null; try { c = JSON.parse(localStorage.getItem(K)); } catch {}
+  if (c && c.t > 0 && Date.now() - c.ts < 12 * 3600e3) { TASA = c.t; return; }
+  try {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch("https://open.er-api.com/v6/latest/USD", { signal: ctl.signal }); clearTimeout(to);
+    const j = await r.json(), t = j && j.rates && j.rates.COP;
+    if (t > 0) { TASA = t; try { localStorage.setItem(K, JSON.stringify({ t, ts: Date.now() })); } catch {} return; }
+  } catch {}
+  TASA = c && c.t > 0 ? c.t : 0;  // si falla, usa la última tasa guardada; si no hay ninguna, no muestra USD
+}
+/* Dólares: usa la columna USD de la hoja si existe; si no, convierte desde COP */
+const usd = (n, fijo) => {
+  const v = num(fijo) || (TASA && n ? Math.round(n / TASA) : 0);
+  return v ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(v) : "";
+};
+const dual = (n, fijo) => { const u = usd(n, fijo); return `${cop(n)} COP${u ? ` <em>≈ ${u}</em>` : ""}`; };
 const claseEstado = e => /^disp/i.test(e) ? "st-disponible" : /^en ex/i.test(e) ? "st-exhibicion" : "st-vendida";
 const vendida = e => /vendida|colecci/i.test(e);
 function infoCopias(o) {
@@ -36,9 +56,10 @@ function infoCopias(o) {
 }
 function precioTarjeta(o) {
   const c = infoCopias(o), p = num(o.precio), l = [];
-  if (!vendida(o.estado)) l.push(p ? `Original ${cop(p)}` : "Original: precio a consultar");
-  if (c.hay) l.push(c.quedan ? `Copia seriada ${cop(c.precio)}` : "Copias agotadas");
-  return l.length ? `<p class="precio">${l.join(" · ")}</p>` : "";
+  const par = (n, u) => [cop(n) + " COP", usd(n, u)].filter(Boolean).join(" · ");
+  if (!vendida(o.estado)) l.push(p ? `Original ${par(p, o.precio_usd)}` : "Original: precio a consultar");
+  if (c.hay) l.push(c.quedan ? `Copia ${par(c.precio, o.precio_copia_usd)}` : "Copias agotadas");
+  return l.map(t => `<p class="precio">${t}</p>`).join("");
 }
 
 /* ---------- Exposiciones: actual / próxima / historial por fechas ---------- */
@@ -109,8 +130,9 @@ function abrirModal(o) {
   const orig = !vendida(o.estado), c = infoCopias(o), p = num(o.precio);
   const pr = $("#m-precios");
   if (pr) pr.innerHTML =
-    `<div><span>Original</span><strong>${orig ? (p ? cop(p) : "Precio a consultar") : "Vendida"}</strong></div>` +
-    (c.hay ? `<div><span>Copia seriada</span><strong>${c.quedan ? cop(c.precio) : "Agotada"}</strong><small>Edición limitada de ${c.tirada} · ${c.quedan ? "quedan " + c.quedan : "sin disponibilidad"}. Reproducción a partir de la obra original.</small></div>` : "");
+    `<div><span>Original</span><strong>${orig ? (p ? dual(p, o.precio_usd) : "Precio a consultar") : "Vendida"}</strong></div>` +
+    (c.hay ? `<div><span>Copia seriada · edición de ${c.tirada}</span><strong>${c.quedan ? dual(c.precio, o.precio_copia_usd) : "Agotada"}</strong>${c.quedan ? `<small>Quedan ${c.quedan}</small>` : ""}</div>` : "") +
+    (TASA && (p || c.hay) ? `<p class="tasa-nota">USD aproximado según la tasa del día.</p>` : "");
 
   const b = $("#m-wa");
   if (orig) { b.textContent = "Consultar adquisición del original"; b.href = wa(`Hola ${CONFIG.artista}, me interesa la obra "${o.titulo}" (código ${o.id}, ${o.medidas})${p ? ", " + cop(p) : ""}. ¿Podría darme información sobre su adquisición?`); }
@@ -276,7 +298,7 @@ tg.onclick = () => tg.setAttribute("aria-expanded", nav.classList.toggle("open")
 nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"); tg.setAttribute("aria-expanded", false); } };
 
 (async function iniciar() {
-  const [, o, e, v] = await Promise.all([incluir(), cargar("obras"), cargar("exposiciones"), cargar("videos")]);
+  const [, o, e, v] = await Promise.all([incluir(), cargar("obras"), cargar("exposiciones"), cargar("videos"), cargarTasa()]);
   const yr = $("#year"); if (yr) yr.textContent = new Date().getFullYear();
   const wg = $("#wa-general"); if (wg) wg.href = wa(`Hola ${CONFIG.artista}, quisiera más información sobre su obra.`);
   obras = o.filter(x => x.titulo);
