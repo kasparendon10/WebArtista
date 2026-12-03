@@ -133,8 +133,12 @@ function abrirModal(o) {
     nota.textContent = hayPago ? "Serás redirigido a la pasarela de pago." : "Próximamente: Nequi, PSE, tarjetas de crédito y débito y llaves (Bre-B).";
   }
   modal.hidden = false; document.body.style.overflow = "hidden"; $(".modal-close").focus();
+  history.pushState({ modal: true }, ""); modalHist = true;   // "atrás" en el celular cierra el modal
 }
-function cerrarModal() { modal.hidden = true; document.body.style.overflow = ""; ultimoFoco && ultimoFoco.focus(); }
+let modalHist = false;
+function cerrarVista() { modal.hidden = true; document.body.style.overflow = ""; ultimoFoco && ultimoFoco.focus(); }
+function cerrarModal() { if (modalHist) history.back(); else cerrarVista(); }
+addEventListener("popstate", () => { if (!modal.hidden) { modalHist = false; cerrarVista(); } });
 modal.addEventListener("click", e => { if (e.target === modal) cerrarModal(); });
 $(".modal-close").onclick = cerrarModal;
 document.addEventListener("keydown", e => {
@@ -276,9 +280,10 @@ nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"
   const yr = $("#year"); if (yr) yr.textContent = new Date().getFullYear();
   const wg = $("#wa-general"); if (wg) wg.href = wa(`Hola ${CONFIG.artista}, quisiera más información sobre su obra.`);
   obras = o.filter(x => x.titulo);
-  pintarExposiciones(e); pintarFiltros(); pintarObras();
+  if ($("#h-tag")) pintarExposiciones(e);
+  pintarFiltros(); pintarObras();
   const vids = v.filter(x => x.fuente && !/^no$/i.test(x.activo)).map(limpiarFuente);
   const intro = vids.find(x => /^(si|sí|true)$/i.test(x.portada));
   presentacion(intro);
-  carrusel(vids.filter(x => x !== intro));
+  if ($("#carousel")) carrusel(vids.filter(x => x !== intro));
 })();
