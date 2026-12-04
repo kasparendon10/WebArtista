@@ -108,10 +108,10 @@ function pintarFiltros() {
 }
 function pintarObras() {
   const g = $("#grid"); g.innerHTML = "";
-  obras.filter(o => categoria === "Todas" || o.categoria === categoria).forEach(o => {
-    const b = document.createElement("button"); b.className = "card"; b.type = "button";
+  obras.filter(o => categoria === "Todas" || o.categoria === categoria).forEach((o, n) => {
+    const b = document.createElement("button"); b.className = "card"; b.type = "button"; b.style.setProperty("--i", Math.min(n, 8));
     b.setAttribute("aria-label", `Ver detalle de ${o.titulo}`);
-    b.innerHTML = `<div class="mat"><img loading="lazy" src="${esc(img(o.imagen))}" alt="${esc(o.titulo)}"></div><h3>${esc(o.titulo)}</h3>
+    b.innerHTML = `<div class="mat"><img loading="lazy" src="${esc(img(o.imagen))}" alt="${esc(o.titulo)}">${vendida(o.estado) ? '<span class="badge">Vendido</span>' : ""}</div><h3>${esc(o.titulo)}</h3>
       <p class="meta">${esc(o.tecnica)} · ${esc(o.medidas)} · ${esc(o.anio)}</p>${precioTarjeta(o)}<span class="status ${claseEstado(o.estado)}">${esc(o.estado)}</span>`;
     conRespaldo($("img", b)); b.onclick = () => abrirModal(o); g.append(b);
   });
@@ -155,6 +155,7 @@ function abrirModal(o) {
     pay.onclick = hayPago ? () => window.open(o.link_pago, "_blank", "noopener") : null;
     nota.textContent = hayPago ? "Serás redirigido a la pasarela de pago." : "Próximamente: Nequi, PSE, tarjetas de crédito y débito y llaves (Bre-B).";
   }
+  botonesCarrito(o, orig, c, p);
   modal.hidden = false; document.body.style.overflow = "hidden"; $(".modal-close").focus();
   history.pushState({ modal: true }, ""); modalHist = true;   // "atrás" en el celular cierra el modal
 }
@@ -263,7 +264,12 @@ function iniciarFotos(o) {
   const z = $("#zoom"); if (!z) return;
   z.querySelectorAll(".f-nav,.f-dots").forEach(x => x.remove());
   // Las fotos extra se separan con coma, espacio o salto de línea
-  fotos = [img(o.imagen), ...String(o.galeria || "").split(/[\s,;|]+/).filter(u => /^https?:\/\//.test(u)).map(img)];
+  // Fotos extra: columna "galeria" (varias en una celda) y/o columnas foto_2, foto_3, foto_4...
+  const extra = String(o.galeria || "").split(/[\s,;|]+/);
+  const orden = k => parseInt(k.replace(/\D/g, ""), 10);
+  Object.keys(o).filter(k => /^foto_?\d+$/.test(k)).sort((x, y) => orden(x) - orden(y))
+    .forEach(k => extra.push(...String(o[k] || "").split(/[\s,;|]+/)));
+  fotos = [img(o.imagen), ...extra.filter(u => /^https?:\/\//.test(u)).map(img)];
   fAlt = `${o.titulo}, ${o.tecnica}`; fIdx = 0;
   if (fotos.length < 2) return;
   const nav = (cls, txt, lbl, d) => {
@@ -341,6 +347,106 @@ function iniciarFotos(o) {
   new MutationObserver(reiniciar).observe(modal, { attributes: true, attributeFilter: ["hidden"] });
 })();
 
+/* ---------- Carrito de compras (se guarda en el navegador del visitante) ---------- */
+const CK = "carrito_v1";
+let carrito = []; try { carrito = JSON.parse(localStorage.getItem(CK)) || []; } catch {}
+const guardarCarrito = () => { try { localStorage.setItem(CK, JSON.stringify(carrito)); } catch {} };
+const usdNum = (n, fijo) => num(fijo) || (TASA && n ? n / TASA : 0);
+const fmtUsd = v => v ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: v < 100 ? 2 : 0, maximumFractionDigits: v < 100 ? 2 : 0 }).format(v) : "";
+const totalCarrito = () => carrito.reduce((s, it) => s + it.precio * it.cant, 0);
+const totalUsd = () => carrito.reduce((s, it) => s + usdNum(it.precio, it.fijo) * it.cant, 0);
+
+function toast(t) {
+  let el = $(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); }
+  el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2200);
+}
+function agregar(o, tipo) {
+  const c = infoCopias(o), precio = tipo === "copia" ? c.precio : num(o.precio), max = tipo === "copia" ? c.quedan : 1;
+  if (!precio || max < 1) return;
+  const it = carrito.find(x => x.id === o.id && x.tipo === tipo);
+  if (it) { if (it.cant >= max) { toast("Ya está en tu carrito"); return; } it.cant++; }
+  else carrito.push({ id: o.id, tipo, titulo: o.titulo, precio, max, cant: 1, img: img(o.imagen), fijo: tipo === "copia" ? o.precio_copia_usd : o.precio_usd });
+  guardarCarrito(); pintarCarrito(); toast("Añadido al carrito");
+  const b = $(".cart-count"); if (b) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
+}
+/* Al cargar las obras: actualiza precios y quita lo que ya se vendió o se agotó */
+function sincronizarCarrito() {
+  if (obras.length) {
+    carrito = carrito.filter(it => {
+      const o = obras.find(x => x.id === it.id); if (!o) return false;
+      const c = infoCopias(o), max = it.tipo === "copia" ? c.quedan : (vendida(o.estado) ? 0 : 1);
+      const precio = it.tipo === "copia" ? c.precio : num(o.precio);
+      if (max < 1 || !precio) return false;
+      Object.assign(it, { titulo: o.titulo, precio, max, cant: Math.min(it.cant, max), img: img(o.imagen), fijo: it.tipo === "copia" ? o.precio_copia_usd : o.precio_usd });
+      return true;
+    });
+    guardarCarrito();
+  }
+  pintarCarrito();
+}
+function pedidoWA() {
+  const l = carrito.map(it => `• ${it.titulo} (${it.tipo === "copia" ? "copia seriada" : "original"})${it.cant > 1 ? " x" + it.cant : ""}: ${cop(it.precio * it.cant)} COP`);
+  const u = fmtUsd(totalUsd());
+  return wa(`Hola ${CONFIG.artista}, quisiera hacer este pedido:\n${l.join("\n")}\nTotal: ${cop(totalCarrito())} COP${u ? " (≈ " + u + ")" : ""}\nPaís de envío: `);
+}
+function pintarCarrito() {
+  const n = carrito.reduce((s, i) => s + i.cant, 0), bd = $(".cart-count");
+  if (bd) { bd.textContent = n; bd.hidden = !n; }
+  const lista = $("#cart-items"); if (!lista) return;
+  lista.innerHTML = carrito.length ? carrito.map((it, k) => `<div class="cart-item"><img src="${esc(it.img)}" alt=""><div><h4>${esc(it.titulo)}</h4><small>${it.tipo === "copia" ? "Copia seriada" : "Original"} · ${cop(it.precio)} COP</small>${it.tipo === "copia" ? `<div class="qty"><button type="button" data-a="menos" data-k="${k}" aria-label="Quitar una">−</button><span>${it.cant}</span><button type="button" data-a="mas" data-k="${k}" aria-label="Agregar una">+</button></div>` : ""}</div><button class="cart-x" type="button" data-a="x" data-k="${k}" aria-label="Quitar del carrito">✕</button></div>`).join("")
+    : '<p class="cart-vacio">Tu carrito está vacío.</p>';
+  $("#cart-total").textContent = cop(totalCarrito()) + " COP";
+  const u = fmtUsd(totalUsd()); $("#cart-usd").textContent = u ? "≈ " + u : "";
+  const w = $("#cart-wa"); w.href = pedidoWA(); w.hidden = !carrito.length;
+}
+function botonesCarrito(o, orig, c, p) {
+  let box = $("#m-cart");
+  if (!box) { box = document.createElement("div"); box.id = "m-cart"; box.className = "m-cart"; const ref = $(".pago") || $("#m-wa"); ref.parentNode.insertBefore(box, ref); }
+  box.innerHTML = "";
+  const add = (txt, tipo) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-line"; b.textContent = txt; b.onclick = () => { agregar(o, tipo); b.textContent = "Añadido ✓"; }; box.append(b); };
+  if (orig && p) add("Agregar el original al carrito", "original");
+  if (c.hay && c.quedan > 0) add("Agregar copia seriada al carrito", "copia");
+}
+function abrirCarrito() { $("#cart").classList.add("on"); $(".cart-over").classList.add("on"); document.body.style.overflow = "hidden"; $(".cart-close").focus(); }
+function cerrarCarrito() { $("#cart").classList.remove("on"); $(".cart-over").classList.remove("on"); document.body.style.overflow = ""; }
+(function crearCarritoUI() {
+  const head = $(".site-header"); if (!head) return;
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "cart-btn"; btn.setAttribute("aria-label", "Abrir carrito");
+  btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span class="cart-count" hidden>0</span>';
+  btn.onclick = abrirCarrito; head.append(btn);
+  document.body.insertAdjacentHTML("beforeend", `<div class="cart-over"></div>
+    <aside id="cart" class="cart" role="dialog" aria-label="Carrito de compras">
+      <div class="cart-head"><h3>Tu carrito</h3><button class="cart-close" type="button" aria-label="Cerrar carrito">✕</button></div>
+      <div id="cart-items" class="cart-items"></div>
+      <div class="cart-foot">
+        <div class="cart-total"><span>Total</span><div><strong id="cart-total"></strong><small id="cart-usd"></small></div></div>
+        <a id="cart-wa" class="btn btn-solid" target="_blank" rel="noopener" hidden>Enviar pedido por WhatsApp</a>
+        <button class="btn btn-line" type="button" disabled>Pagar en línea · Próximamente</button>
+        <p class="cart-nota">USD aproximado según la tasa del día. El envío se coordina por WhatsApp.</p>
+      </div></aside>`);
+  $(".cart-over").onclick = cerrarCarrito; $(".cart-close").onclick = cerrarCarrito;
+  addEventListener("keydown", e => { if (e.key === "Escape" && $("#cart").classList.contains("on")) cerrarCarrito(); });
+  $("#cart-items").onclick = e => {
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const k = +b.dataset.k, it = carrito[k]; if (!it) return;
+    if (b.dataset.a === "x") carrito.splice(k, 1);
+    else if (b.dataset.a === "mas") { if (it.cant < it.max) it.cant++; else toast("No hay más copias disponibles"); }
+    else { it.cant--; if (it.cant < 1) carrito.splice(k, 1); }
+    guardarCarrito(); pintarCarrito();
+  };
+  pintarCarrito();
+})();
+
+/* ---------- Transiciones: aparición al desplazarse y encabezado con sombra ---------- */
+(function () {
+  const h = $(".site-header");
+  if (h) addEventListener("scroll", () => h.classList.toggle("scrolled", scrollY > 8), { passive: true });
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.documentElement.classList.add("js");
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.06, rootMargin: "0px 0px -40px 0px" });
+  document.querySelectorAll("main > section:not(.hero), .footer").forEach(s => { s.classList.add("rv"); io.observe(s); });
+})();
+
 /* ---------- Menú móvil e inicio ---------- */
 const tg = $(".nav-toggle"), nav = $("#menu");
 tg.onclick = () => tg.setAttribute("aria-expanded", nav.classList.toggle("open"));
@@ -351,6 +457,7 @@ nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"
   const yr = $("#year"); if (yr) yr.textContent = new Date().getFullYear();
   const wg = $("#wa-general"); if (wg) wg.href = wa(`Hola ${CONFIG.artista}, quisiera más información sobre su obra.`);
   obras = o.filter(x => x.titulo);
+  sincronizarCarrito();
   if ($("#h-tag")) pintarExposiciones(e);
   pintarFiltros(); pintarObras();
   const vids = v.filter(x => x.fuente && !/^no$/i.test(x.activo)).map(limpiarFuente);

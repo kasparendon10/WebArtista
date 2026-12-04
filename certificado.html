@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verificar certificado de autenticidad · Jhair Andres Diaz</title>
+  <meta name="description" content="Verifica la autenticidad y el registro de una obra con el código de su certificado.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="certificado.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html">Jhair Andres Diaz</a>
+    <a class="volver" href="index.html">Volver al sitio</a>
+  </header>
+
+  <main>
+    <section class="buscador">
+      <p class="tag">Registro de obras</p>
+      <h1>Verificar certificado de autenticidad</h1>
+      <p class="lead">Escribe el código impreso en el certificado de tu obra, o escanea el código QR.</p>
+      <form id="form" class="form" autocomplete="off">
+        <label class="sr" for="codigo">Código del certificado</label>
+        <input id="codigo" name="codigo" type="text" placeholder="Ej. JD-2026-O01" autocapitalize="characters" spellcheck="false" required>
+        <button type="submit">Verificar</button>
+      </form>
+    </section>
+
+    <div id="estado" class="estado" role="status" aria-live="polite" hidden></div>
+    <section id="ficha" class="ficha" hidden></section>
+  </main>
+
+  <footer class="legal">
+    <p>Este certificado verifica la autenticidad y el registro de la obra. Los derechos morales y patrimoniales de autor pertenecen al artista conforme a la Ley 23 de 1982 sobre derechos de autor en Colombia. Queda prohibida la reproducción total o parcial de la obra sin autorización escrita del autor.</p>
+    <p class="peq">© <span id="year"></span> Jhair Andres Diaz</p>
+  </footer>
+
+  <script src="certificado.js"></script>
+</body>
+</html>

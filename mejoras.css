@@ -1,0 +1,99 @@
+/* =========================================================
+   mejoras.css · Estilo moderno, botones redondeados y carrito.
+   Enlázalo DESPUÉS de styles.css en cada página.
+   ========================================================= */
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+
+/* ----- Botones redondeados y transiciones suaves ----- */
+.btn,.filters button,.leer-mas summary,.nav-toggle{border-radius:999px}
+.btn{padding:.9rem 1.8rem;transition:transform .35s var(--ease),background .3s,color .3s,border-color .3s,box-shadow .35s var(--ease)}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(44,66,53,.2)}
+.btn:active{transform:scale(.97);box-shadow:none}
+.btn[disabled],.btn[aria-disabled=true]{transform:none;box-shadow:none}
+.filters button{transition:background .3s,color .3s,border-color .3s,transform .3s var(--ease)}
+.filters button:hover{transform:translateY(-1px);border-color:var(--cafetal)}
+.nav a{transition:color .3s,border-color .3s}
+
+/* ----- Superficies más suaves ----- */
+.site-header{transition:box-shadow .4s var(--ease),background .3s}
+.site-header.scrolled{box-shadow:0 6px 24px rgba(30,28,26,.08)}
+.hero-frame{border-radius:22px;box-shadow:0 28px 60px rgba(30,28,26,.16);padding:.7rem}
+.hero-frame img{border-radius:16px}
+.next-show{border-radius:26px}
+.v-frame,.v-play{border-radius:18px}
+.presentacion .v-frame{box-shadow:0 20px 50px rgba(30,28,26,.15)}
+.precios>div{border-radius:16px}
+
+/* ----- Tarjetas de obra ----- */
+.card .mat{position:relative;border-radius:18px;overflow:hidden;transition:box-shadow .4s var(--ease),transform .4s var(--ease)}
+.card img{border-radius:10px;transition:transform .7s var(--ease),opacity .3s}
+.card:hover .mat{box-shadow:0 18px 40px rgba(30,28,26,.14);transform:translateY(-4px)}
+.card:hover img{transform:scale(1.04);opacity:1}
+.card{animation:aparece .7s var(--ease) both;animation-delay:calc(var(--i,0)*60ms)}
+@keyframes aparece{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.badge{position:absolute;left:1.1rem;bottom:1.1rem;background:var(--terracota);color:#fff;font:600 .74rem var(--sans);padding:.3rem .85rem;border-radius:99px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+
+/* ----- Galería: tarjetas limpias y 2 columnas en celular ----- */
+.pagina-galeria .card{border-radius:20px}
+.pagina-galeria .card .mat{border-radius:0;box-shadow:none;transform:none}
+.pagina-galeria .card:hover{box-shadow:0 14px 34px rgba(30,28,26,.13);transform:translateY(-4px)}
+.pagina-galeria .card:hover .mat{box-shadow:none;transform:none}
+.pagina-galeria .card img{border-radius:0}
+.pagina-galeria .badge{left:.7rem;bottom:.7rem}
+@media(max-width:700px){.pagina-galeria .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.pagina-galeria .card h3{font-size:1.1rem}}
+
+/* ----- Modal ----- */
+.modal{backdrop-filter:blur(6px);animation:fundido .3s ease}
+.modal-box{border-radius:24px;animation:modalIn .5s var(--ease)}
+.modal-close{border-radius:999px}
+@keyframes fundido{from{opacity:0}to{opacity:1}}
+@keyframes modalIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+.m-cart{display:grid;gap:.6rem}
+
+/* ----- Aparición de secciones al desplazarse ----- */
+.js .rv{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.js .rv.in{opacity:1;transform:none}
+
+/* ----- Carrito ----- */
+.cart-btn{position:relative;flex:none;display:grid;place-items:center;width:2.7rem;height:2.7rem;margin-left:.6rem;border-radius:50%;border:1px solid var(--linea);background:var(--hueso);color:var(--cafetal);cursor:pointer;transition:transform .35s var(--ease),background .3s,color .3s}
+.cart-btn:hover{background:var(--cafetal);color:var(--hueso);transform:translateY(-2px)}
+.cart-count{position:absolute;top:-.3rem;right:-.3rem;min-width:1.25rem;height:1.25rem;padding:0 .3rem;border-radius:99px;background:var(--terracota);color:#fff;font:600 .72rem/1.25rem var(--sans);text-align:center}
+.cart-count[hidden]{display:none}
+.cart-count.bump{animation:rebote .5s var(--ease)}
+@keyframes rebote{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+.cart-over{position:fixed;inset:0;z-index:60;background:rgba(30,28,26,.5);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .4s var(--ease)}
+.cart-over.on{opacity:1;pointer-events:auto}
+.cart{position:fixed;top:0;right:0;z-index:61;height:100%;width:min(430px,100%);display:flex;flex-direction:column;background:var(--crema);border-radius:26px 0 0 26px;box-shadow:-20px 0 60px rgba(0,0,0,.22);transform:translateX(105%);transition:transform .5s var(--ease)}
+.cart.on{transform:none}
+.cart-head{display:flex;justify-content:space-between;align-items:center;padding:1.2rem 1.5rem;border-bottom:1px solid var(--linea)}
+.cart-head h3{font-size:1.8rem}
+.cart-close,.cart-x{background:none;border:0;color:var(--tierra);cursor:pointer;font-size:1.1rem;padding:.4rem}
+.cart-items{flex:1;overflow:auto;padding:1.1rem 1.5rem;display:grid;gap:1.1rem;align-content:start}
+.cart-item{display:grid;grid-template-columns:64px 1fr auto;gap:.9rem;align-items:center}
+.cart-item img{width:64px;height:80px;object-fit:cover;border-radius:10px}
+.cart-item h4{font:500 1.2rem var(--serif);color:var(--cafetal);line-height:1.15}
+.cart-item small{display:block;color:var(--tierra);font-size:.82rem;margin-top:.15rem}
+.qty{display:inline-flex;align-items:center;gap:.6rem;margin-top:.45rem;font-size:.9rem}
+.qty button{width:1.8rem;height:1.8rem;border-radius:50%;border:1px solid var(--linea);background:var(--hueso);cursor:pointer;font-size:1rem;line-height:1}
+.cart-vacio{text-align:center;color:var(--tierra);padding:2.5rem 0}
+.cart-foot{display:grid;gap:.7rem;padding:1.2rem 1.5rem calc(1.2rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--linea);background:var(--hueso);border-radius:26px 0 0 0}
+.cart-total{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.cart-total div{text-align:right}
+.cart-total strong{display:block;font:500 1.55rem var(--serif);color:var(--cafetal)}
+.cart-total small{color:var(--tierra);font-weight:400}
+.cart-foot .btn{width:100%;text-align:center}
+.cart-foot .btn[hidden]{display:none}
+.cart-nota{font-size:.75rem;color:var(--tierra);text-align:center;margin:0}
+.toast{position:fixed;top:5rem;left:50%;z-index:70;transform:translate(-50%,-14px);background:var(--carbon);color:var(--hueso);padding:.7rem 1.4rem;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .4s var(--ease),transform .4s var(--ease)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media(prefers-reduced-motion:reduce){
+  .js .rv{opacity:1;transform:none;transition:none}
+  .card,.modal,.modal-box{animation:none}
+  .cart,.cart-over,.btn,.card img{transition:none}
+}
+
+/* ===== Botón: verificar certificado (pie de página) ===== */
+.btn-cert{display:inline-flex;align-items:center;gap:.6rem;padding:.8rem 1.5rem;border:1px solid var(--ocre);border-radius:999px;color:var(--crema);text-decoration:none;font:600 .9rem var(--sans);transition:background .3s,color .3s,transform .35s cubic-bezier(.22,1,.36,1)}
+.btn-cert svg{flex:none}
+.btn-cert:hover{background:var(--ocre);color:var(--carbon);transform:translateY(-2px)}
