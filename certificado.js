@@ -3,7 +3,7 @@
    Lee la pestaña "Certificados" de Google Sheets (gviz) y muestra la ficha.
    Enlace directo: certificado.html?id=JD-2026-O01  (también ?cert=...)
    ========================================================= */
-const SHEET_ID = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTRnjJIukAxSW4GMVtek4aUIfZVHs4PEa5VxLP_LWO-7Fnc2mSJWpkM4ErA-D_CBclJKFB8PeTTF78X/pub?gid=155708808&single=true&output=csv";   // ← el ID de tu hoja (texto largo entre /d/ y /edit en su dirección)
+const SHEET_ID = "1mS1oetrdEQTokduHrWbUBykyolA8r8Q6AW0NbyOWBBw";   // ← el ID de tu hoja (texto largo entre /d/ y /edit en su dirección)
 const HOJA = "Certificados";      // nombre exacto de la pestaña
 
 const $ = (s, r = document) => r.querySelector(s);
