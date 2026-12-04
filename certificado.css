@@ -58,3 +58,7 @@ dd{margin:0;font-weight:500}
 .legal p{max-width:70ch;margin:0 auto .6rem}
 .legal .peq{font-size:.78rem;color:#7d766b}
 @media(prefers-reduced-motion:reduce){.ficha{animation:none}.spin{animation-duration:2s}}
+
+.brand-logo{display:flex;flex-direction:column;align-items:center;gap:.1rem;line-height:1.1}
+.brand-logo img{display:block;height:54px;width:auto;filter:invert(1)}
+.brand-logo span{font:500 .95rem var(--serif)}

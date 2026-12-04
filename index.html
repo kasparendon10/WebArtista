@@ -12,13 +12,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#F7F4EE">
   <link rel="stylesheet" href="mejoras.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip" href="#obras">Saltar al contenido</a>
   <header class="site-header">
-    <a class="brand" href="#inicio">Jhair Andres Diaz</a>
+    <a class="brand brand-logo" href="#inicio" aria-label="Jhair Andres Diaz, inicio">
+  <img src="img/jhairfondoclaro.jpg" alt="" width="54" height="54">
+  <span></span>
+</a>
     <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menú</button>
     <nav id="menu" class="nav" aria-label="Principal">
       <a href="#exposicion" id="nav-expo">Exposición</a>
@@ -45,11 +51,12 @@
     </section>
 
     <section id="presentacion" class="presentacion" hidden>
-  <div class="pres-wrap">
-    <h2 id="pres-titulo">Conoce al artista</h2>
+    <div class="pres-wrap">
+      <h2 id="pres-titulo">Conoce al artista</h2>
     <div class="v-frame" id="pres-frame"></div>
-    <p id="pres-desc"></p>
+      <p id="pres-desc"></p>
     </div>
+    <div class="ver-todo"><a class="btn btn-solid" href="galeria.html">IR A GALERIA</a></div>
   </section>
 
     <!-- TEXTO CURATORIAL: aparece solo si hay exposición actual o próxima -->

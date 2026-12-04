@@ -97,3 +97,14 @@
 .btn-cert{display:inline-flex;align-items:center;gap:.6rem;padding:.8rem 1.5rem;border:1px solid var(--ocre);border-radius:999px;color:var(--crema);text-decoration:none;font:600 .9rem var(--sans);transition:background .3s,color .3s,transform .35s cubic-bezier(.22,1,.36,1)}
 .btn-cert svg{flex:none}
 .btn-cert:hover{background:var(--ocre);color:var(--carbon);transform:translateY(-2px)}
+
+/* ===== Header con logo e icono de menú ===== */
+.site-header{padding-block:.55rem}
+.brand-logo{display:flex;flex-direction:column;align-items:center;gap:.1rem;line-height:1.1}
+.brand-logo img{display:block;height:54px;width:auto}
+.brand-logo span{font:500 .95rem var(--serif)}
+/* Celular: el botón "Menú" pasa a ser el icono de tres líneas */
+.nav-toggle{font-size:0;width:2.6rem;height:2.6rem;padding:0;border:0;border-radius:999px;background:
+  linear-gradient(var(--carbon),var(--carbon)) center 32%/1.6rem 1.5px no-repeat,
+  linear-gradient(var(--carbon),var(--carbon)) center 50%/1.6rem 1.5px no-repeat,
+  linear-gradient(var(--carbon),var(--carbon)) center 68%/1.6rem 1.5px no-repeat}
