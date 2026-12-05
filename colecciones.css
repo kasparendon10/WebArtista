@@ -1,0 +1,33 @@
+/* =========================================================
+   colecciones.css · Franja "plumaje": tarjetas en abanico que se deslizan solas
+   ========================================================= */
+.aves{padding-block:clamp(2.5rem,6vw,4rem)}
+.aves h2{font-size:clamp(1.9rem,4vw,2.8rem);margin-bottom:1.2rem}
+.aves h2::after{content:"";display:block;width:96px;height:6px;margin-top:.6rem;border-radius:9px;background:linear-gradient(90deg,#2C4235,#4A6B55,#86A184,#D9C08A,#B8863B,#9E472A,#6E3B2A,#2C4235,#4A6B55,#86A184,#D9C08A,#B8863B,#9E472A,#6E3B2A,#2C4235);
+  animation:plumaje 32s linear infinite}
+/* Foco de luz detrás de la tarjeta central y sombra en los bordes */
+.aves-banda::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 75% at 50% 62%,rgba(247,244,238,.5),transparent 72%),radial-gradient(130% 100% at 50% 120%,rgba(30,28,26,.25),transparent 60%)}
+@keyframes plumaje{to{transform:translateX(-50%)}}
+
+.aves-track{display:flex;align-items:flex-end;gap:.8rem;height:clamp(300px,34vw,380px);padding:.5rem 1rem 1.3rem;overflow-x:auto;perspective:1000px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.aves-track::-webkit-scrollbar{display:none}
+.ave-card{flex:0 0 clamp(118px,13vw,170px);transform-origin:50% 100%;scroll-snap-align:center;will-change:transform,opacity;
+  text-align:left;background:var(--hueso);border:0;border-radius:18px;padding:.45rem .45rem .7rem;cursor:pointer;color:var(--carbon);font:inherit;
+  box-shadow:0 10px 24px rgba(30,28,26,.28);transition:box-shadow .3s}
+.ave-card:hover{box-shadow:0 16px 34px rgba(30,28,26,.4)}
+.ave-img{position:relative;border-radius:12px;overflow:hidden;background:#efe9dd}
+.ave-img img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
+.ave-card h3{margin:.5rem .25rem .15rem;font:500 1rem/1.15 var(--serif);color:var(--cafetal);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ave-card .precio{margin:0 .25rem;font-size:.68rem}
+.ave-card .precio:nth-of-type(n+3){display:none}
+.ave-card .badge{left:.45rem;bottom:.45rem;padding:.2rem .55rem;font-size:.62rem}
+
+.a-btn{position:absolute;top:50%;transform:translateY(-50%);z-index:200;width:2.5rem;height:2.5rem;border-radius:50%;border:0;background:rgba(252,251,248,.92);color:var(--cafetal);font-size:1.4rem;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.28);transition:transform .3s var(--ease)}
+.a-prev{left:.6rem}.a-next{right:.6rem}
+.a-btn:hover{transform:translateY(-50%) scale(1.1)}
+@media(max-width:600px){.a-btn{width:2.1rem;height:2.1rem;font-size:1.2rem}}
+@media(prefers-reduced-motion:reduce){.aves-banda::before{animation:none}}
+
+/* Galería completa: la colección se ve como una cuadrícula normal, separada por su título */
+.aves-plana{border-top:1px solid var(--linea)}

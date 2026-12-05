@@ -4,7 +4,7 @@
 
 /* ---------- Seguridad de estilos: carga mejoras.css aunque falte el <link> en el HTML ---------- */
 (function () {
-  ["mejoras.css", "modal.css"].forEach(f => {
+  ["mejoras.css", "modal.css", "colecciones.css"].forEach(f => {
     if (!document.querySelector(`link[href*="${f}"]`)) {
       const l = document.createElement("link"); l.rel = "stylesheet"; l.href = f; document.head.append(l);
     }
@@ -113,17 +113,18 @@ function pintarExposiciones(lista) {
 
 /* ---------- Obras ---------- */
 let obras = [], categoria = "Todas", ultimoFoco = null;
+const visibles = () => obras.filter(o => !o.coleccion);   // las de una colección salen solo en su franja
 
 function pintarFiltros() {
   const c = $(".filters"); c.innerHTML = "";
-  ["Todas", ...new Set(obras.map(o => o.categoria).filter(Boolean))].forEach(k => {
+  ["Todas", ...new Set(visibles().map(o => o.categoria).filter(Boolean))].forEach(k => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = k; b.setAttribute("aria-pressed", k === categoria);
     b.onclick = () => { categoria = k; pintarFiltros(); pintarObras(); }; c.append(b);
   });
 }
 function pintarObras() {
   const g = $("#grid"); g.innerHTML = "";
-  obras.filter(o => categoria === "Todas" || o.categoria === categoria).forEach((o, n) => {
+  visibles().filter(o => categoria === "Todas" || o.categoria === categoria).forEach((o, n) => {
     const b = document.createElement("button"); b.className = "card"; b.type = "button"; b.style.setProperty("--i", Math.min(n, 8));
     b.setAttribute("aria-label", `Ver detalle de ${o.titulo}`);
     b.innerHTML = `<div class="mat"><img loading="lazy" src="${esc(img(o.imagen))}" alt="${esc(o.titulo)}">${vendida(o.estado) ? '<span class="badge">Vendido</span>' : ""}</div><h3>${esc(o.titulo)}</h3>
@@ -512,6 +513,104 @@ function barraCompra(o, orig, c, p, box) {
   fetch("secciones/envios.html").then(r => r.ok ? r.text() : "").then(t => { if (t.trim()) { env.innerHTML = t; env.hidden = false; } }).catch(() => {});
 })();
 
+/* ---------- Colecciones: franja de colores que se desliza sola (columna "coleccion" de la hoja Obras) ---------- */
+const INTERVALO_COLECCION = 1300;   // milisegundos entre cada deslizamiento (1000 = 1 s, 1500 = 1,5 s)
+function pintarColecciones() {
+  const ref = $("#obras") || $(".gallery"); if (!ref) return;          // va debajo de las obras, en la principal y en la galería
+  document.querySelectorAll(".aves").forEach(s => s.remove());
+  const grupos = new Map();
+  obras.filter(o => o.coleccion).forEach(o => { const k = o.coleccion.trim(); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); });
+  let previa = ref;
+  const plana = document.body.classList.contains("pagina-galeria");   // galería: cuadrícula normal con su título
+  grupos.forEach((lista, nombre) => { previa = plana ? crearColeccionPlana(nombre, lista, previa) : crearColeccion(nombre, lista, previa); });
+}
+/* Galería completa: la colección se ve como las demás obras (cuadrícula), separada por su título */
+function crearColeccionPlana(nombre, lista, despuesDe) {
+  let titulo = /^colecci[oó]n/i.test(nombre) ? nombre : "Colección " + nombre;
+  titulo = titulo[0].toUpperCase() + titulo.slice(1);
+  const sec = document.createElement("section"); sec.className = "aves aves-plana";
+  sec.innerHTML = `<h2>${esc(titulo)}</h2><div class="grid"></div>`;
+  despuesDe.insertAdjacentElement("afterend", sec);
+  const g = $(".grid", sec);
+  lista.forEach((o, n) => {
+    const b = document.createElement("button"); b.className = "card"; b.type = "button"; b.style.setProperty("--i", Math.min(n, 8));
+    b.setAttribute("aria-label", `Ver detalle de ${o.titulo}`);
+    b.innerHTML = `<div class="mat"><img loading="lazy" src="${esc(img(o.imagen))}" alt="${esc(o.titulo)}">${vendida(o.estado) ? '<span class="badge">Vendido</span>' : ""}</div><h3>${esc(o.titulo)}</h3>
+      <p class="meta">${esc(o.tecnica)} · ${esc(o.medidas)} · ${esc(o.anio)}</p>${precioTarjeta(o)}<span class="status ${claseEstado(o.estado)}">${esc(o.estado)}</span>`;
+    conRespaldo($("img", b)); b.onclick = () => abrirModal(o); g.append(b);
+  });
+  return sec;
+}
+function crearColeccion(nombre, lista, despuesDe) {
+  let titulo = /^colecci[oó]n/i.test(nombre) ? nombre : "Colección " + nombre;
+  titulo = titulo[0].toUpperCase() + titulo.slice(1);
+  const sec = document.createElement("section"); sec.className = "aves";
+  sec.innerHTML = `<h2>${esc(titulo)}</h2><div class="aves-banda"><button class="a-btn a-prev" type="button" aria-label="Anterior">‹</button><div class="aves-track" tabindex="0" role="region" aria-label="${esc(titulo)}"></div><button class="a-btn a-next" type="button" aria-label="Siguiente">›</button></div>`;
+  despuesDe.insertAdjacentElement("afterend", sec);
+  const track = $(".aves-track", sec);
+  let paso = 0, setW = 0, base = 0, pausa = false, hasta = 0, visible = false, ancho = 0, raf = 0;
+
+  const tarjeta = (o, clon) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "ave-card";
+    b.innerHTML = `<div class="ave-img"><img loading="lazy" src="${esc(img(o.imagen))}" alt="${clon ? "" : esc(o.titulo)}">${vendida(o.estado) ? '<span class="badge">Vendido</span>' : ""}</div><h3>${esc(o.titulo)}</h3>${precioTarjeta(o)}`;
+    conRespaldo($("img", b)); b.onclick = () => abrirModal(o);
+    if (clon) { b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); } else b.setAttribute("aria-label", `Ver detalle de ${o.titulo}`);
+    return b;
+  };
+
+  /* Efecto abanico: la tarjeta del centro es la más alta; hacia los bordes se encogen, giran, bajan y se desvanecen.
+     Ajusta aquí: 0.5 = tamaño en el borde, 0.9 = cuánto crece el centro (0.5+0.9 = 1.4x), 38 = giro en grados, 22 = caída en px */
+  function efecto() {
+    raf = 0;
+    const W = track.clientWidth, c = track.scrollLeft + W / 2;
+    for (const k of track.children) {
+      const dx = (k.offsetLeft + k.offsetWidth / 2) - c, t = Math.min(1, Math.abs(dx) / (W * 0.55)), q = (1 - t) ** 1.8, sg = Math.sign(dx);
+      k.style.transform = `translateY(${(t * t * 22).toFixed(1)}px) rotate(${(dx / W * 9).toFixed(2)}deg) rotateY(${(-sg * t * 38).toFixed(1)}deg) scale(${(0.5 + 0.9 * q).toFixed(3)})`;
+      k.style.opacity = (0.45 + 0.55 * q).toFixed(2);
+      k.style.zIndex = Math.round(100 * q);
+    }
+  }
+  const pedir = () => { if (!raf) raf = requestAnimationFrame(efecto); };
+
+  /* Se arman 3 juegos de tarjetas (copias a los lados) para que el deslizamiento nunca termine */
+  function armar() {
+    ancho = track.clientWidth; track.innerHTML = "";
+    lista.forEach(o => track.append(tarjeta(o, false)));
+    const k0 = track.children[0], k1 = track.children[1];
+    paso = k1 ? k1.offsetLeft - k0.offsetLeft : k0.offsetWidth + 14;
+    const rep = Math.max(1, Math.ceil(ancho / (lista.length * paso)));    // si hay pocas obras, se repiten
+    setW = rep * lista.length * paso;
+    track.innerHTML = "";
+    for (let s = 0; s < 3; s++) for (let r = 0; r < rep; r++) lista.forEach(o => track.append(tarjeta(o, !(s === 1 && r === 0))));
+    const real = track.children[rep * lista.length];                       // primera tarjeta real, en el juego central
+    base = real.offsetLeft + real.offsetWidth / 2 - track.clientWidth / 2;  // posición que la deja justo en el centro
+    track.scrollLeft = base;
+    efecto();
+  }
+  armar();
+
+  let t;   // al terminar de deslizar, si se salió del juego central, vuelve a él sin que se note
+  track.addEventListener("scroll", () => {
+    pedir(); clearTimeout(t);
+    t = setTimeout(() => { const s = track.scrollLeft; if (s >= base + setW - 2) track.scrollLeft = s - setW; else if (s < base - 2) track.scrollLeft = s + setW; }, 140);
+  }, { passive: true });
+
+  const parar = ms => { hasta = Date.now() + ms; };
+  const mover = d => { parar(4000); track.scrollBy({ left: d * paso, behavior: "smooth" }); };
+  $(".a-prev", sec).onclick = () => mover(-1);
+  $(".a-next", sec).onclick = () => mover(1);
+  sec.addEventListener("mouseenter", () => pausa = true);
+  sec.addEventListener("mouseleave", () => pausa = false);
+  sec.addEventListener("focusin", () => pausa = true);
+  sec.addEventListener("focusout", () => pausa = false);
+  track.addEventListener("touchstart", () => parar(4000), { passive: true });
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.1 }).observe(sec);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    setInterval(() => { if (!pausa && visible && !document.hidden && Date.now() > hasta) track.scrollBy({ left: paso, behavior: "smooth" }); }, INTERVALO_COLECCION);
+  let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (track.clientWidth !== ancho) armar(); }, 250); });
+  return sec;
+}
+
 /* ---------- Menú móvil e inicio ---------- */
 const tg = $(".nav-toggle"), nav = $("#menu");
 tg.onclick = () => tg.setAttribute("aria-expanded", nav.classList.toggle("open"));
@@ -524,7 +623,7 @@ nav.onclick = e => { if (e.target.tagName === "A") { nav.classList.remove("open"
   obras = o.filter(x => x.titulo);
   sincronizarCarrito();
   if ($("#h-tag")) pintarExposiciones(e);
-  pintarFiltros(); pintarObras();
+  pintarFiltros(); pintarObras(); pintarColecciones();
   const vids = v.filter(x => x.fuente && !/^no$/i.test(x.activo)).map(limpiarFuente);
   const intro = vids.find(x => /^(si|sí|true)$/i.test(x.portada));
   presentacion(intro);
