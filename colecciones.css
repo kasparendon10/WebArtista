@@ -42,41 +42,43 @@
 @media(prefers-reduced-motion:reduce){.aves-banda::before{animation:none}}
 
 /* =========================================================
-   Botón "Ir a la galería": llamada a la acción (en tonos de la paleta)
+   Botón "Ir a la galería": llamada a la acción en tonos suaves de la paleta
+   (salvia y arena, con texto oscuro para que se lea bien)
    ========================================================= */
 .ver-todo{display:flex;flex-direction:column;align-items:center;gap:.9rem;margin-top:3rem}
 .ver-todo-nota{margin:0;font-size:.85rem;color:var(--tierra);text-align:center}
 .btn-galeria{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:1rem;
-  padding:1.1rem 1.5rem 1.1rem 2.5rem;border:0;border-radius:999px;color:var(--hueso);text-decoration:none;
+  padding:1.1rem 1.5rem 1.1rem 2.5rem;border:0;border-radius:999px;color:var(--carbon);text-decoration:none;
   font:700 1.05rem/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;
-  background:linear-gradient(120deg,#2C4235 0%,#3F5E4A 50%,#9E472A 100%);background-size:200% 100%;background-position:0 0;
-  box-shadow:0 14px 34px rgba(44,66,53,.35);
-  animation:ondaCta 2.6s ease-out infinite;
-  transition:transform .4s var(--ease),background-position .6s var(--ease)}
+  background:linear-gradient(120deg,#86A184 0%,#B5C29A 55%,#D9C08A 100%);background-size:200% 100%;background-position:0 0;
+  box-shadow:0 10px 26px rgba(44,66,53,.18);
+  animation:ondaCta 2.8s ease-out infinite;
+  transition:transform .4s var(--ease),background-position .6s var(--ease),box-shadow .4s var(--ease)}
 .btn-galeria span{position:relative;z-index:2}
-/* Destello que cruza el botón */
+/* Destello suave que cruza el botón */
 .btn-galeria::before{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;z-index:1;pointer-events:none;
-  background:linear-gradient(110deg,transparent 20%,rgba(247,244,238,.38) 50%,transparent 80%);
-  transform:translateX(-130%) skewX(-12deg);animation:brilloCta 3.6s ease-in-out infinite}
-/* Flecha en círculo ocre */
+  background:linear-gradient(110deg,transparent 20%,rgba(252,251,248,.45) 50%,transparent 80%);
+  transform:translateX(-130%) skewX(-12deg);animation:brilloCta 3.8s ease-in-out infinite}
+/* Flecha en círculo claro */
 .btn-galeria::after{content:"→";position:relative;z-index:2;display:grid;place-items:center;flex:none;width:2.4rem;height:2.4rem;border-radius:50%;
-  background:var(--ocre);color:var(--carbon);font-size:1.25rem;letter-spacing:0;animation:flechaCta 1.6s ease-in-out infinite}
-.btn-galeria:hover{transform:translateY(-4px) scale(1.03);background-position:100% 0;animation-play-state:running;box-shadow:0 20px 44px rgba(158,71,42,.4)}
+  background:rgba(252,251,248,.9);color:var(--cafetal);font-size:1.25rem;letter-spacing:0;animation:flechaCta 1.6s ease-in-out infinite}
+.btn-galeria:hover{transform:translateY(-3px) scale(1.03);background-position:100% 0;box-shadow:0 16px 34px rgba(44,66,53,.24)}
 .btn-galeria:active{transform:scale(.98)}
-.btn-galeria:focus-visible{outline:3px solid var(--ocre);outline-offset:4px}
+.btn-galeria:focus-visible{outline:3px solid var(--cafetal);outline-offset:4px}
 @keyframes ondaCta{
-  0%{box-shadow:0 14px 34px rgba(44,66,53,.35),0 0 0 0 rgba(184,134,59,.6)}
-  70%,100%{box-shadow:0 14px 34px rgba(44,66,53,.35),0 0 0 22px rgba(184,134,59,0)}}
+  0%{box-shadow:0 10px 26px rgba(44,66,53,.18),0 0 0 0 rgba(134,161,132,.55)}
+  70%,100%{box-shadow:0 10px 26px rgba(44,66,53,.18),0 0 0 20px rgba(134,161,132,0)}}
 @keyframes brilloCta{0%,55%{transform:translateX(-130%) skewX(-12deg)}100%{transform:translateX(330%) skewX(-12deg)}}
 @keyframes flechaCta{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
-/* Celular: botón compacto (mismo estilo, tamaño reducido) */
+
+/* Celular: botón pequeño */
 @media(max-width:600px){
-  .ver-todo{margin-top:2rem;gap:.7rem}
-  .btn-galeria{width:auto;max-width:none;justify-content:center;gap:.7rem;padding:.75rem .8rem .75rem 1.4rem;font-size:.8rem;letter-spacing:.07em;animation-name:ondaCtaM}
-  .btn-galeria::after{width:1.9rem;height:1.9rem;font-size:1rem}
-  .ver-todo-nota{font-size:.78rem}
+  .ver-todo{margin-top:1.8rem;gap:.6rem}
+  .btn-galeria{width:auto;max-width:none;justify-content:center;gap:.55rem;padding:.55rem .55rem .55rem 1.1rem;font-size:.7rem;letter-spacing:.06em;animation-name:ondaCtaM;box-shadow:0 6px 16px rgba(44,66,53,.16)}
+  .btn-galeria::after{width:1.6rem;height:1.6rem;font-size:.85rem}
+  .ver-todo-nota{font-size:.74rem}
 }
 @keyframes ondaCtaM{
-  0%{box-shadow:0 8px 20px rgba(44,66,53,.3),0 0 0 0 rgba(184,134,59,.55)}
-  70%,100%{box-shadow:0 8px 20px rgba(44,66,53,.3),0 0 0 12px rgba(184,134,59,0)}}
+  0%{box-shadow:0 6px 16px rgba(44,66,53,.16),0 0 0 0 rgba(134,161,132,.5)}
+  70%,100%{box-shadow:0 6px 16px rgba(44,66,53,.16),0 0 0 9px rgba(134,161,132,0)}}
 @media(prefers-reduced-motion:reduce){.btn-galeria,.btn-galeria::before,.btn-galeria::after{animation:none}}
