@@ -2,6 +2,21 @@
    app.js · Página principal. Usa CONFIG y utilidades de comun.js
    ========================================================= */
 
+/* ---------- Seguridad de estilos: carga mejoras.css aunque falte el <link> en el HTML ---------- */
+(function () {
+  ["mejoras.css", "modal.css"].forEach(f => {
+    if (!document.querySelector(`link[href*="${f}"]`)) {
+      const l = document.createElement("link"); l.rel = "stylesheet"; l.href = f; document.head.append(l);
+    }
+  });
+  // Estilos mínimos: el carrito nunca se ve suelto al final de la página
+  const s = document.createElement("style");
+  s.textContent = ".cart-over{position:fixed;inset:0;opacity:0;pointer-events:none}.cart-over.on{opacity:1;pointer-events:auto}.cart{position:fixed;top:0;right:0;height:100%;width:min(430px,100%);transform:translateX(105%);background:#F7F4EE;z-index:61;display:flex;flex-direction:column}.cart.on{transform:none}";
+  document.head.prepend(s);
+  // La página de galería (tiene #grid y no tiene slider) recibe su estilo propio
+  if (document.querySelector("#grid") && !document.querySelector(".slider")) document.body.classList.add("pagina-galeria");
+})();
+
 /* ---------- Videos: enlaces de YouTube, Vimeo o Drive ---------- */
 function limpiarFuente(v) {
   let f = v.fuente || "", tipo = (v.tipo || "").toLowerCase();
@@ -131,7 +146,7 @@ function abrirModal(o) {
   const orig = !vendida(o.estado), c = infoCopias(o), p = num(o.precio);
   const pr = $("#m-precios");
   if (pr) pr.innerHTML =
-    `<div><span>Original</span><strong>${orig ? (p ? dual(p, o.precio_usd) : "Precio a consultar") : "Vendida"}</strong></div>` +
+    `<div><span>Original · pieza única</span><strong>${orig ? (p ? dual(p, o.precio_usd) : "Precio a consultar") : "Vendida"}</strong></div>` +
     (c.hay ? `<div><span>Copia seriada · edición de ${c.tirada}</span><strong>${c.quedan ? dual(c.precio, o.precio_copia_usd) : "Agotada"}</strong>${c.quedan ? `<small>Quedan ${c.quedan}</small>` : ""}</div>` : "") +
     (TASA && (p || c.hay) ? `<p class="tasa-nota">USD aproximado según la tasa del día.</p>` : "");
 
@@ -167,6 +182,7 @@ modal.addEventListener("click", e => { if (e.target === modal) cerrarModal(); })
 $(".modal-close").onclick = cerrarModal;
 document.addEventListener("keydown", e => {
   if (modal.hidden) return;
+  if ($("#cart") && $("#cart").classList.contains("on")) return;   // con el carrito abierto, manda el carrito
   if (e.key === "Escape") cerrarModal();
   if (e.key === "Tab") {
     const f = [...modal.querySelectorAll("button:not([disabled]),a[href]")].filter(x => !x.hidden && x.offsetParent !== null);
@@ -384,10 +400,11 @@ function sincronizarCarrito() {
   }
   pintarCarrito();
 }
+const paisCarrito = () => ($("#cart-pais") ? $("#cart-pais").value.trim() : "");
 function pedidoWA() {
   const l = carrito.map(it => `• ${it.titulo} (${it.tipo === "copia" ? "copia seriada" : "original"})${it.cant > 1 ? " x" + it.cant : ""}: ${cop(it.precio * it.cant)} COP`);
   const u = fmtUsd(totalUsd());
-  return wa(`Hola ${CONFIG.artista}, quisiera hacer este pedido:\n${l.join("\n")}\nTotal: ${cop(totalCarrito())} COP${u ? " (≈ " + u + ")" : ""}\nPaís de envío: `);
+  return wa(`Hola ${CONFIG.artista}, quisiera hacer este pedido:\n${l.join("\n")}\nTotal: ${cop(totalCarrito())} COP${u ? " (≈ " + u + ")" : ""}\nPaís de envío: ${paisCarrito()}\nQuedo atento al valor del envío y al método de pago.`);
 }
 function pintarCarrito() {
   const n = carrito.reduce((s, i) => s + i.cant, 0), bd = $(".cart-count");
@@ -397,18 +414,30 @@ function pintarCarrito() {
     : '<p class="cart-vacio">Tu carrito está vacío.</p>';
   $("#cart-total").textContent = cop(totalCarrito()) + " COP";
   const u = fmtUsd(totalUsd()); $("#cart-usd").textContent = u ? "≈ " + u : "";
+  const ps = paisCarrito(), imp = $("#cart-imp");
+  if (imp) imp.textContent = !ps ? "Según tu país" : /colombia/i.test(ps) ? "Se confirman por WhatsApp" : "Pueden aplicar en tu país al recibir la obra";
   const w = $("#cart-wa"); w.href = pedidoWA(); w.hidden = !carrito.length;
 }
 function botonesCarrito(o, orig, c, p) {
   let box = $("#m-cart");
   if (!box) { box = document.createElement("div"); box.id = "m-cart"; box.className = "m-cart"; const ref = $(".pago") || $("#m-wa"); ref.parentNode.insertBefore(box, ref); }
   box.innerHTML = "";
-  const add = (txt, tipo) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-line"; b.textContent = txt; b.onclick = () => { agregar(o, tipo); b.textContent = "Añadido ✓"; }; box.append(b); };
+  const add = (txt, tipo) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-line"; b.textContent = txt; b.dataset.tipo = tipo;
+    let hecho = false;
+    b.onclick = () => {
+      if (!hecho) { agregar(o, tipo); hecho = true; b.textContent = "Añadido ✓ · Ver carrito"; b.classList.add("ok"); }
+      else abrirCarrito();
+    };
+    box.append(b);
+  };
   if (orig && p) add("Agregar el original al carrito", "original");
   if (c.hay && c.quedan > 0) add("Agregar copia seriada al carrito", "copia");
+  const w = $("#m-wa"); if (w) w.classList.toggle("sec", box.children.length > 0);
+  barraCompra(o, orig, c, p, box);
 }
 function abrirCarrito() { $("#cart").classList.add("on"); $(".cart-over").classList.add("on"); document.body.style.overflow = "hidden"; $(".cart-close").focus(); }
-function cerrarCarrito() { $("#cart").classList.remove("on"); $(".cart-over").classList.remove("on"); document.body.style.overflow = ""; }
+function cerrarCarrito() { $("#cart").classList.remove("on"); $(".cart-over").classList.remove("on"); document.body.style.overflow = modal.hidden ? "" : "hidden"; }
 (function crearCarritoUI() {
   const head = $(".site-header"); if (!head) return;
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "cart-btn"; btn.setAttribute("aria-label", "Abrir carrito");
@@ -419,13 +448,17 @@ function cerrarCarrito() { $("#cart").classList.remove("on"); $(".cart-over").cl
       <div class="cart-head"><h3>Tu carrito</h3><button class="cart-close" type="button" aria-label="Cerrar carrito">✕</button></div>
       <div id="cart-items" class="cart-items"></div>
       <div class="cart-foot">
-        <div class="cart-total"><span>Total</span><div><strong id="cart-total"></strong><small id="cart-usd"></small></div></div>
+        <label class="cart-pais">País de envío<input id="cart-pais" type="text" placeholder="Ej. Colombia, España, Estados Unidos" autocomplete="country-name"></label>
+        <div class="cart-total"><span>Subtotal de las obras</span><div><strong id="cart-total"></strong><small id="cart-usd"></small></div></div>
+        <div class="cart-lineas"><div><span>Envío</span><em>Se confirma por WhatsApp antes de pagar</em></div><div><span>Impuestos y aranceles</span><em id="cart-imp">Según tu país</em></div></div>
         <a id="cart-wa" class="btn btn-solid" target="_blank" rel="noopener" hidden>Enviar pedido por WhatsApp</a>
         <button class="btn btn-line" type="button" disabled>Pagar en línea · Próximamente</button>
-        <p class="cart-nota">USD aproximado según la tasa del día. El envío se coordina por WhatsApp.</p>
+        <p class="cart-nota">USD aproximado según la tasa del día. Este sitio no guarda datos de pago: nunca compartas datos de tarjeta por chat y confirma los pagos solo por el WhatsApp de esta web.</p>
       </div></aside>`);
   $(".cart-over").onclick = cerrarCarrito; $(".cart-close").onclick = cerrarCarrito;
   addEventListener("keydown", e => { if (e.key === "Escape" && $("#cart").classList.contains("on")) cerrarCarrito(); });
+  const pi = $("#cart-pais"); try { pi.value = localStorage.getItem("carrito_pais") || ""; } catch {}
+  pi.oninput = () => { try { localStorage.setItem("carrito_pais", pi.value.trim()); } catch {} pintarCarrito(); };
   $("#cart-items").onclick = e => {
     const b = e.target.closest("[data-a]"); if (!b) return;
     const k = +b.dataset.k, it = carrito[k]; if (!it) return;
@@ -445,6 +478,38 @@ function cerrarCarrito() { $("#cart").classList.remove("on"); $(".cart-over").cl
   document.documentElement.classList.add("js");
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.06, rootMargin: "0px 0px -40px 0px" });
   document.querySelectorAll("main > section:not(.hero), .footer").forEach(s => { s.classList.add("rv"); io.observe(s); });
+})();
+
+/* ---------- Barra fija de compra (solo celular): precio + botón siempre a la vista ---------- */
+let ioBarra = null;
+function barraCompra(o, orig, c, p, box) {
+  const bar = $("#m-bar"); if (!bar) return;
+  const primero = box.firstElementChild;
+  if (primero) {
+    const t = primero.dataset.tipo, n = t === "copia" ? c.precio : p, u = usd(n, t === "copia" ? o.precio_copia_usd : o.precio_usd);
+    bar.innerHTML = `<div class="b-precio"><strong>${cop(n)} COP</strong>${u ? `<small>≈ ${u}</small>` : ""}<span>${t === "copia" ? "Copia seriada" : "Original · pieza única"}</span></div><button type="button" class="btn btn-solid">${primero.classList.contains("ok") ? "Ver carrito" : "Agregar al carrito"}</button>`;
+    const bb = $("button", bar);
+    bb.onclick = () => { primero.click(); setTimeout(() => { bb.textContent = primero.classList.contains("ok") ? "Ver carrito" : "Agregar al carrito"; }, 0); };
+  } else {
+    const similar = !orig;
+    bar.innerHTML = `<div class="b-precio"><strong>${similar ? "Vendida" : "Precio a consultar"}</strong></div><a class="btn btn-solid" target="_blank" rel="noopener" href="${esc($("#m-wa").href)}">${similar ? "Obras similares" : "Consultar por WhatsApp"}</a>`;
+  }
+  if (ioBarra) ioBarra.disconnect();
+  ioBarra = new IntersectionObserver(([e]) => bar.classList.toggle("on", !e.isIntersecting), { root: $(".modal-box") });
+  ioBarra.observe(primero || $("#m-wa"));
+}
+
+/* ---------- Orden de la ficha del modal: título, precios, compra, pago, consultas, detalles ---------- */
+(function () {
+  const info = $(".modal-info"); if (!info) return;
+  let cart = $("#m-cart");
+  if (!cart) { cart = document.createElement("div"); cart.id = "m-cart"; cart.className = "m-cart"; }
+  const env = document.createElement("div"); env.id = "m-envios"; env.className = "m-envios"; env.hidden = true;
+  [$("#m-title"), $("#m-status"), $("#m-precios"), cart, $(".pago"), $("#m-wa"), $("#m-wa-copia"), env, $("#m-specs"), $("#m-note")]
+    .filter(Boolean).forEach((el, i) => { el.style.setProperty("--n", i); info.append(el); });
+  const bar = document.createElement("div"); bar.id = "m-bar"; bar.className = "m-bar"; info.append(bar);
+  // Envíos, pagos y garantía: se edita en secciones/envios.html
+  fetch("secciones/envios.html").then(r => r.ok ? r.text() : "").then(t => { if (t.trim()) { env.innerHTML = t; env.hidden = false; } }).catch(() => {});
 })();
 
 /* ---------- Menú móvil e inicio ---------- */
